@@ -218,6 +218,22 @@ object JvmHostClient {
         return result
     }
 
+    /**
+     * Resident memory of the :jvm process in MB while it hosts [id], else -1.
+     * The whole server: Java heap plus metaspace, code cache and native memory.
+     */
+    fun residentMemoryMb(id: String): Long {
+        val pid = hostPid
+        if (pid <= 0 || !owns(id)) return -1
+        return try {
+            val line = File("/proc/$pid/status").readLines().firstOrNull { it.startsWith("VmRSS:") }
+                ?: return -1
+            line.substringAfter(':').trim().substringBefore(' ').toLong() / 1024
+        } catch (_: Exception) {
+            -1
+        }
+    }
+
     /** True when [id] (or, with null, any server) is the one hosted here. */
     fun owns(id: String?): Boolean = host != null && (id == null || lastServerId == id)
 

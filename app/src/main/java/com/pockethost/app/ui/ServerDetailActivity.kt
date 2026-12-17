@@ -1,5 +1,8 @@
 package com.pockethost.app.ui
 
+import com.pockethost.app.jvm.JvmHostClient
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -816,7 +819,20 @@ class ServerDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateSystemResources() {
+    private var cachedTotalRamMb = 0L
+
+    private fun totalRamMb(): Long {
+        if (cachedTotalRamMb <= 0) {
+            cachedTotalRamMb = try {
+                val info = android.app.ActivityManager.MemoryInfo()
+                (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+                info.totalMem / 1024 / 1024
+            } catch (_: Exception) { 0L }
+        }
+        return cachedTotalRamMb
+    }
+
+    private suspend fun updateSystemResources() {
         try {
             // Uptime tile: real, from lastStarted while running.
             val server = currentServer
@@ -829,15 +845,23 @@ class ServerDetailActivity : AppCompatActivity() {
             } else {
                 "—"
             }
+            // Memory of the Minecraft process (:jvm) against the phone's RAM.
+            // Was Runtime of the app itself - the server's JVM has its own heap.
             val runtime = Runtime.getRuntime()
-            val totalMem = runtime.totalMemory() / 1024 / 1024
-            val freeMem = runtime.freeMemory() / 1024 / 1024
-            val used = totalMem - freeMem
-            val max = runtime.maxMemory() / 1024 / 1024
-            binding.tileMemory.text = "$used/$max MB"
-            val heapPct = if (max > 0) ((used * 100) / max).toInt().coerceIn(0, 100) else 0
-            binding.tileMemoryPct.text = "$heapPct%"
-            binding.heapBar.progress = heapPct
+            val usedMb = server?.let {
+                withContext(Dispatchers.IO) { JvmHostClient.residentMemoryMb(it.id) }
+            } ?: -1L
+            if (usedMb >= 0) {
+                val totalMb = totalRamMb()
+                binding.tileMemory.text = if (totalMb > 0) "$usedMb/$totalMb MB" else "$usedMb MB"
+                val pct = if (totalMb > 0) ((usedMb * 100) / totalMb).toInt().coerceIn(0, 100) else 0
+                binding.tileMemoryPct.text = "$pct%"
+                binding.heapBar.progress = pct
+            } else {
+                binding.tileMemory.text = "—"
+                binding.tileMemoryPct.text = ""
+                binding.heapBar.progress = 0
+            }
             val cores = runtime.availableProcessors()
             binding.tileCores.text = cores.toString()
             try {

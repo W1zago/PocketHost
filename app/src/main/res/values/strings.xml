@@ -97,7 +97,7 @@
     <string name="ui_copy_address">Copy address</string>
     <string name="ui_live_telemetry">Live Telemetry</string>
     <string name="ui_poll_every_2s">poll every 2s</string>
-    <string name="ui_app_heap">APP HEAP</string>
+    <string name="ui_app_heap">SERVER MEMORY</string>
     <string name="ui_cpu_cores">CPU CORES</string>
     <string name="ui_disk_free">DISK FREE</string>
     <string name="ui_network_and_binding">Network &amp; Binding</string>
