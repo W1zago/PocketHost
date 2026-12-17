@@ -40,7 +40,10 @@ class ServerAdapter(
         fun bind(server: Server) {
             binding.apply {
                 serverName.text = server.name
-                serverType.text = server.type.name
+                serverType.text = root.context.getString(
+                    if (server.type == com.pockethost.core.model.ServerType.MINECRAFT) com.pockethost.app.R.string.type_minecraft
+                    else com.pockethost.app.R.string.type_linux
+                )
                 serverPort.text = ":${server.port}"
 
                 // Letter avatar, tinted by server type (design: icon box per runtime).

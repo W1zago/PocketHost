@@ -285,6 +285,10 @@ object PocketJvm {
             "-Duser.language=en",
             "-Duser.country=US",
             "-Dfile.encoding=UTF-8",
+            // Android has no /etc/localtime or TZ for the JVM, so it falls back to
+            // GMT and log/file times run hours off the phone clock. Hand it the
+            // phone's zone id (e.g. Europe/Kyiv).
+            "-Duser.timezone=" + java.util.TimeZone.getDefault().id,
             "-Djava.awt.headless=true",
             "-Dlog4j2.formatMsgNoLookups=true", // Log4Shell mitigation, like Mojo
             "-Djdk.lang.Process.launchMechanism=FORK", // POSIX_SPAWN needs jspawnhelper, absent on Android

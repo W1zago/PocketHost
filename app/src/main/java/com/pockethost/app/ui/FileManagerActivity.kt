@@ -1,5 +1,6 @@
 package com.pockethost.app.ui
 
+import com.pockethost.app.R
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -89,7 +90,7 @@ class FileManagerActivity : AppCompatActivity() {
             ?: intent.getStringExtra("path")
 
         if (uriStr == null && !selectMode) {
-            Toast.makeText(this, "Bad path", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.fm_bad_path), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -105,7 +106,7 @@ class FileManagerActivity : AppCompatActivity() {
         }
         // H8: no !! - explicit null-check with Toast+return.
         val target = uriStr ?: run {
-            Toast.makeText(this, "Bad path", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.fm_bad_path), Toast.LENGTH_LONG).show()
             finish(); return
         }
         if (target.startsWith("content://")) {
@@ -113,7 +114,7 @@ class FileManagerActivity : AppCompatActivity() {
             currentDocUri = try { Uri.parse(target) } catch (_: Exception) { null }
             rootDocUri = currentDocUri
             val docUri = currentDocUri ?: run {
-                Toast.makeText(this, "Bad SAF path", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.fm_bad_path), Toast.LENGTH_LONG).show()
                 finish(); return
             }
             loadSafFiles(docUri)
@@ -130,12 +131,12 @@ class FileManagerActivity : AppCompatActivity() {
                 it.exists()
             } == true
             if (!ready) {
-                Toast.makeText(this, "Folder not found: $target", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.fm_folder_not_found, target.toString()), Toast.LENGTH_LONG).show()
                 finish(); return
             }
             // H8: no !! - ready==true guarantees non-null, but check explicitly.
             val safeFile = file ?: run {
-                Toast.makeText(this, "Folder not found: $target", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.fm_folder_not_found, target.toString()), Toast.LENGTH_LONG).show()
                 finish(); return
             }
             currentFile = safeFile
@@ -156,7 +157,7 @@ class FileManagerActivity : AppCompatActivity() {
             ?: try { android.os.Environment.getExternalStorageDirectory().absolutePath } catch (_: Exception) { "/storage/emulated/0" }
         val root = try { File(startPath) } catch (_: Exception) { null }
         if (root == null || !root.isDirectory || !root.canRead()) {
-            Toast.makeText(this, "Storage unavailable. Grant all-files access.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.fm_storage_unavailable), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -170,11 +171,11 @@ class FileManagerActivity : AppCompatActivity() {
     private fun confirmSelectFolder() {
         val dir = currentFile
         if (dir == null || !dir.isDirectory) {
-            Toast.makeText(this, "Open the target folder", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.fm_open_target), Toast.LENGTH_SHORT).show()
             return
         }
         if (!EmbeddedPaths.isDirWritable(dir)) {
-            Toast.makeText(this, "Folder not writable: ${dir.absolutePath}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.fm_not_writable, dir.absolutePath), Toast.LENGTH_LONG).show()
             return
         }
         setResult(RESULT_OK, Intent().putExtra(RESULT_SELECTED_PATH, dir.absolutePath))
@@ -240,7 +241,7 @@ class FileManagerActivity : AppCompatActivity() {
     private fun setupToolbar() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = if (selectMode) "Folder selection" else "File Manager (built-in)"
+        supportActionBar?.title = getString(if (selectMode) R.string.fm_pick_title else R.string.fm_title)
         // Direct nav click: guarantees Up always responds even if the
         // framework doesn't route to onSupportNavigateUp().
         binding.toolbar.setNavigationOnClickListener { onSupportNavigateUp() }
@@ -274,20 +275,23 @@ class FileManagerActivity : AppCompatActivity() {
             }
         })
         val sorts = listOf("Name", "Date", "Size")
-        val sortAdapter = android.widget.ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, sorts)
+        val sortLabels = listOf(
+            getString(R.string.fm_sort_name), getString(R.string.fm_sort_date), getString(R.string.fm_sort_size)
+        )
+        val sortAdapter = android.widget.ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, sortLabels)
         binding.sortInput.setAdapter(sortAdapter)
         // Fix: dropdown never opened — threshold filtered everything by current
         // text ("Name"), and nothing called showDropDown(). Show full list
         // on tap/focus, set text without filtering.
         try { binding.sortInput.threshold = 0 } catch (_: Exception) {}
-        binding.sortInput.setText(sortMode, false)
+        binding.sortInput.setText(sortLabels[sorts.indexOf(sortMode).coerceAtLeast(0)], false)
         binding.sortInput.setOnClickListener { try { binding.sortInput.showDropDown() } catch (_: Exception) {} }
         binding.sortInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) { try { binding.sortInput.showDropDown() } catch (_: Exception) {} }
         }
         binding.sortInput.setOnItemClickListener { _, _, position, _ ->
             sortMode = sorts[position]
-            binding.sortInput.setText(sortMode, false)
+            binding.sortInput.setText(sortLabels[position], false)
             try { binding.sortInput.dismissDropDown() } catch (_: Exception) {}
             applyFilter()
         }
@@ -335,8 +339,9 @@ class FileManagerActivity : AppCompatActivity() {
             val stat = android.os.StatFs(dir.absolutePath)
             val freeGb = stat.availableBytes / 1024.0 / 1024.0 / 1024.0
             val totalGb = stat.totalBytes / 1024.0 / 1024.0 / 1024.0
-            binding.tvStorageInfo.text = String.format(
-                java.util.Locale.US, "Free %.1f of %.1f GB", freeGb, totalGb
+            binding.tvStorageInfo.text = getString(
+                R.string.fm_free_of,
+                String.format("%.1f", freeGb), String.format("%.1f", totalGb)
             )
         } catch (_: Exception) {
             binding.tvStorageInfo.text = "—"
@@ -362,7 +367,7 @@ class FileManagerActivity : AppCompatActivity() {
         fullItems = items
         updateCrumbsAndStorage(dir)
         applyFilter()
-        if (items.isEmpty()) Toast.makeText(this, "Folder is empty", Toast.LENGTH_SHORT).show()
+        if (items.isEmpty()) Toast.makeText(this, getString(R.string.fm_empty), Toast.LENGTH_SHORT).show()
     }
 
     private fun openItem(item: FileItem) {
@@ -377,25 +382,25 @@ class FileManagerActivity : AppCompatActivity() {
                     .setTitle(item.name)
                     .setMessage(text)
                     .setPositiveButton("OK", null)
-                    .setNeutralButton("Share") { _, _ ->
+                    .setNeutralButton(getString(R.string.fm_share)) { _, _ ->
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, text)
                             putExtra(Intent.EXTRA_SUBJECT, item.name)
                         }
-                        startActivity(Intent.createChooser(intent, "Share"))
+                        startActivity(Intent.createChooser(intent, getString(R.string.fm_share)))
                     }
                     .show()
             } else {
-                Toast.makeText(this, "Cannot read ${item.name} (binary or huge?)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.fm_cannot_read, item.name), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.fm_error, e.message ?: ""), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showFileOptions(item: FileItem) {
-        val options = arrayOf("Delete", "Rename", "New file", "New folder", "Share")
+        val options = arrayOf(getString(R.string.fm_delete), getString(R.string.fm_rename), getString(R.string.fm_new_file), getString(R.string.fm_new_folder), getString(R.string.fm_share))
         AlertDialog.Builder(this)
             .setTitle(item.name)
             .setItems(options) { _, which ->
@@ -411,8 +416,8 @@ class FileManagerActivity : AppCompatActivity() {
 
     private fun confirmDelete(item: FileItem) {
         AlertDialog.Builder(this)
-            .setTitle("Delete ${item.name}?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.fm_delete_q, item.name))
+            .setPositiveButton(getString(R.string.fm_delete)) { _, _ ->
                 val ok = if (useSaf && item.docUri != null) {
                     try {
                         (DocumentFile.fromSingleUri(this, item.docUri)?.delete() == true)
@@ -421,23 +426,23 @@ class FileManagerActivity : AppCompatActivity() {
                     try { item.file?.let { com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(it) } == true } catch (_: Exception) { false }
                 }
                 if (ok) {
-                    Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.fm_deleted), Toast.LENGTH_SHORT).show()
                     refresh()
-                } else Toast.makeText(this, "Failed to delete", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(this, getString(R.string.fm_delete_failed), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.ui_cancel), null).show()
     }
 
     private fun renameItem(item: FileItem) {
         val input = android.widget.EditText(this).apply { setText(item.name) }
         AlertDialog.Builder(this)
-            .setTitle("Rename")
+            .setTitle(getString(R.string.fm_rename))
             .setView(input)
             .setPositiveButton("OK") { _, _ ->
                 val newName = input.text.toString().trim()
                 if (newName.isEmpty()) return@setPositiveButton
                 if (newName.contains("/") || newName.contains(File.separator) || newName == "." || newName == "..") {
-                    Toast.makeText(this, "Bad name", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.fm_bad_name), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val ok = if (useSaf && item.docUri != null) {
@@ -450,17 +455,17 @@ class FileManagerActivity : AppCompatActivity() {
                         f.renameTo(File(f.parent, newName))
                     } catch (_: Exception) { false }
                 }
-                if (ok) refresh() else Toast.makeText(this, "Failed to rename", Toast.LENGTH_SHORT).show()
+                if (ok) refresh() else Toast.makeText(this, getString(R.string.fm_rename_failed), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.ui_cancel), null).show()
     }
 
     private fun createFileInCurrent() {
-        val input = android.widget.EditText(this).apply { hint = "file name" }
+        val input = android.widget.EditText(this).apply { hint = getString(R.string.fm_file_name) }
         AlertDialog.Builder(this)
-            .setTitle("New file")
+            .setTitle(getString(R.string.fm_new_file))
             .setView(input)
-            .setPositiveButton("Create") { _, _ ->
+            .setPositiveButton(getString(R.string.fm_create)) { _, _ ->
                 val name = input.text.toString().trim().ifEmpty { return@setPositiveButton }
                 if (useSaf) {
                     val dir = currentDocUri?.let { DocumentFile.fromTreeUri(this, it) } ?: return@setPositiveButton
@@ -472,15 +477,15 @@ class FileManagerActivity : AppCompatActivity() {
                     loadLocalFiles(dir)
                 }
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.ui_cancel), null).show()
     }
 
     private fun createFolderInCurrent() {
-        val input = android.widget.EditText(this).apply { hint = "folder name" }
+        val input = android.widget.EditText(this).apply { hint = getString(R.string.fm_folder_name) }
         AlertDialog.Builder(this)
-            .setTitle("New folder")
+            .setTitle(getString(R.string.fm_new_folder))
             .setView(input)
-            .setPositiveButton("Create") { _, _ ->
+            .setPositiveButton(getString(R.string.fm_create)) { _, _ ->
                 val name = input.text.toString().trim().ifEmpty { return@setPositiveButton }
                 if (useSaf) {
                     val dir = currentDocUri?.let { DocumentFile.fromTreeUri(this, it) } ?: return@setPositiveButton
@@ -492,29 +497,29 @@ class FileManagerActivity : AppCompatActivity() {
                     loadLocalFiles(dir)
                 }
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(getString(R.string.ui_cancel), null).show()
     }
 
     private fun shareItem(item: FileItem) {
         try {
             // Guard against OOM / TransactionTooLarge: share text files up to 200KB only.
             if (item.isDirectory) {
-                Toast.makeText(this, "Cannot share a folder as text", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.fm_cannot_share_folder), Toast.LENGTH_SHORT).show()
                 return
             }
             if (item.file != null && item.file.length() > 200 * 1024) {
-                Toast.makeText(this, "File too large to share (${item.file.length() / 1024}KB)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.fm_too_large, (item.file.length() / 1024).toInt()), Toast.LENGTH_SHORT).show()
                 return
             }
             val text: String = if (item.file != null) {
                 item.file.takeIf { it.length() < 200 * 1024 }?.readText()?.take(50000) ?: run {
-                    Toast.makeText(this, "Binary or huge file", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.fm_binary), Toast.LENGTH_SHORT).show()
                     return
                 }
             } else {
                 // H8: no !! - null-check for docUri with early return.
                 val docUri = item.docUri ?: run {
-                    Toast.makeText(this, "No URI to share", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.fm_no_uri), Toast.LENGTH_SHORT).show()
                     return
                 }
                 contentResolver.openInputStream(docUri)?.bufferedReader()?.readText()?.take(50000) ?: return
@@ -524,9 +529,9 @@ class FileManagerActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_TEXT, text)
                 putExtra(Intent.EXTRA_SUBJECT, item.name)
             }
-            startActivity(Intent.createChooser(intent, "Share"))
+            startActivity(Intent.createChooser(intent, getString(R.string.fm_share)))
         } catch (e: Exception) {
-            Toast.makeText(this, "Share error: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.fm_share_error, e.message ?: ""), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -541,7 +546,7 @@ class FileManagerActivity : AppCompatActivity() {
         currentDocUri = uri
         val doc = DocumentFile.fromTreeUri(this, uri) ?: DocumentFile.fromSingleUri(this, uri)
         if (doc == null) {
-            Toast.makeText(this, "Failed to open folder", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.fm_open_failed), Toast.LENGTH_SHORT).show()
             return
         }
         supportActionBar?.subtitle = (doc.name ?: uri.toString()) + " [legacy SAF]"
@@ -559,7 +564,7 @@ class FileManagerActivity : AppCompatActivity() {
         }.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() })).take(500)
         fullItems = items
         applyFilter()
-        if (items.isEmpty()) Toast.makeText(this, "Folder is empty", Toast.LENGTH_SHORT).show()
+        if (items.isEmpty()) Toast.makeText(this, getString(R.string.fm_empty), Toast.LENGTH_SHORT).show()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -625,9 +630,10 @@ class FileManagerActivity : AppCompatActivity() {
                     binding.fileIcon.setTextColor(
                         androidx.core.content.ContextCompat.getColor(binding.root.context, com.pockethost.app.R.color.secondary)
                     )
-                    binding.fileSize.text = if (item.file != null) {
-                        "${item.file.listFiles()?.size ?: 0} items"
-                    } else "${item.length} items"
+                    val count = if (item.file != null) item.file.listFiles()?.size ?: 0 else item.length.toInt()
+                    binding.fileSize.text = binding.root.context.resources.getQuantityString(
+                        com.pockethost.app.R.plurals.fm_items, count, count
+                    )
                 } else {
                     val ext = item.name.substringAfterLast('.', "").uppercase().take(3).ifEmpty { "F" }
                     binding.fileIcon.text = ext

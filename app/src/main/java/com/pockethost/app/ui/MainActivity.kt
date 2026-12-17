@@ -185,7 +185,10 @@ class MainActivity : AppCompatActivity() {
             applyFilters()
         }
         val sorts = listOf("By Status", "By Name", "By Port")
-        val sortAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, sorts)
+        val sortLabels = listOf(
+            getString(R.string.sort_status), getString(R.string.sort_name), getString(R.string.sort_port)
+        )
+        val sortAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, sortLabels)
         binding.sortInput.setAdapter(sortAdapter)
         binding.sortInput.setOnItemClickListener { _, _, position, _ ->
             sortMode = sorts[position]
@@ -292,7 +295,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun restartServer(serverId: String) {
-        Toast.makeText(this, "Restarting...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.restarting), Toast.LENGTH_SHORT).show()
         val stop = Intent(this, ServerService::class.java).apply {
             action = "com.pockethost.app.STOP_SERVER"
             putExtra("server_id", serverId)
@@ -328,7 +331,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(
                     this@MainActivity,
-                    "Still stopping (world save). Press Start when Stopped.",
+                    getString(R.string.still_stopping),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -426,7 +429,7 @@ class MainActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         try { repository.clearAll() } catch (_: Exception) {}
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(this@MainActivity, "Cleared corrupted servers. Recreate them", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@MainActivity, getString(R.string.cleared_corrupted), Toast.LENGTH_LONG).show()
                         }
                     }
                 } catch (_: Exception) {}
@@ -452,7 +455,7 @@ class MainActivity : AppCompatActivity() {
             val pkg = packageName
             if (!pm.isIgnoringBatteryOptimizations(pkg)) {
                 // Show snackbar with action instead of auto-popup to avoid spam
-                Snackbar.make(binding.root, "Allow PocketHost to run in background?", Snackbar.LENGTH_LONG)
+                Snackbar.make(binding.root, getString(R.string.ask_background), Snackbar.LENGTH_LONG)
                     .setAction("Allow") { requestBattery(pkg) }
                     .show()
             }
@@ -475,7 +478,7 @@ class MainActivity : AppCompatActivity() {
         }
         // Everything ready - open the built-in terminal diagnostics
         startActivity(Intent(this, DeviceScanActivity::class.java))
-        Snackbar.make(binding.root, "All set: built-in terminal needs no permissions", Snackbar.LENGTH_LONG).show()
+        Snackbar.make(binding.root, getString(R.string.scan_all_set), Snackbar.LENGTH_LONG).show()
     }
 
     private fun autoRequestOnStartup() {
@@ -491,7 +494,7 @@ class MainActivity : AppCompatActivity() {
                 val pm = getSystemService(POWER_SERVICE) as PowerManager
                 if (!pm.isIgnoringBatteryOptimizations(packageName)) {
                     // Auto-request battery for app
-                    Snackbar.make(binding.root, "Requesting background permission...", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(binding.root, getString(R.string.requesting_background), Snackbar.LENGTH_SHORT).show()
                     requestBattery(packageName)
                     return@launch
                 }
@@ -516,9 +519,9 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == REQUEST_PERMISSIONS) {
             val denied = grantResults.any { it != PackageManager.PERMISSION_GRANTED }
             if (denied) {
-                Snackbar.make(binding.root, "Notifications denied. Service may not show status", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.notif_denied_long), Snackbar.LENGTH_LONG).show()
             } else {
-                Snackbar.make(binding.root, "Notifications granted", Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, getString(R.string.scan_notif_granted), Snackbar.LENGTH_SHORT).show()
             }
             // Chain to battery
             autoRequestBatteryIfNeeded()

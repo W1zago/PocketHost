@@ -574,6 +574,8 @@ object EmbeddedProcessManager {
                 "-Xms${minMemoryMB}M",
                 "-XX:+UseSerialGC",
                 "-Djava.awt.headless=true",
+                // No /etc/localtime on Android: without this logs are in GMT.
+                "-Duser.timezone=" + java.util.TimeZone.getDefault().id,
                 "-Xss256k"
             )
         )

@@ -44,8 +44,8 @@ class DeviceScanActivity : AppCompatActivity() {
     // now lifecycleScope everywhere (auto-cancel in onDestroy).
 
     private val requestNotification = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) Toast.makeText(this, "Notifications granted", Toast.LENGTH_SHORT).show()
-        else Toast.makeText(this, "Notifications denied", Toast.LENGTH_SHORT).show()
+        if (granted) Toast.makeText(this, getString(R.string.scan_notif_granted), Toast.LENGTH_SHORT).show()
+        else Toast.makeText(this, getString(R.string.scan_notif_denied), Toast.LENGTH_SHORT).show()
         refresh()
     }
 
@@ -63,7 +63,7 @@ class DeviceScanActivity : AppCompatActivity() {
         if (apk != null && apk.exists() && AppUpdater.canRequestInstall(this)) {
             installDownloadedApk()
         } else if (!AppUpdater.canRequestInstall(this)) {
-            Toast.makeText(this, "Install from this source not allowed", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.scan_install_not_allowed), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -80,7 +80,7 @@ class DeviceScanActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = "Device Scan"
+        supportActionBar?.title = getString(R.string.scan_title)
 
         binding.btnRescan.setOnClickListener { refreshWithInternet() }
         binding.btnAutoGrant.setOnClickListener { autoRequestAll() }
@@ -114,7 +114,7 @@ class DeviceScanActivity : AppCompatActivity() {
     private fun refresh() {
         // Skeleton immediately, heavy checks (fork sh) - in IO to avoid ANR.
         binding.checkContainer.removeAllViews()
-        binding.healthTitle.text = "Checking…"
+        binding.healthTitle.text = getString(R.string.scan_checking)
         binding.healthSubtitle.text = ""
         binding.healthStatusChip.visibility = View.GONE
         binding.warnCard.visibility = View.GONE
@@ -135,109 +135,89 @@ class DeviceScanActivity : AppCompatActivity() {
         }
     }
 
+    private class Check(
+        val title: String,
+        val ok: Boolean,
+        val actionText: String,
+        val detail: String,
+        val action: () -> Unit
+    )
+
     private fun renderResults(res: ScanResult) {
+        val free = String.format("%.1f", res.freeGb)
+        val root = filesDir.absolutePath
+        val internetOk = checkInternetSync()
         val checks = listOf(
-            Triple("Built-in terminal (sh)", res.shellOk, "Details" to { showShellInfo() }),
-            Triple("Internal storage", res.storageOk, "Open storage" to { openStorageSettings() }),
-            Triple("Built-in Java", res.javaOk, "Install JRE" to { installJre() }),
-            Triple("Built-in shell for Ubuntu", res.shellOk, "Details" to { showShellInfo() }),
-            Triple("Battery: ignore optimizations (PocketHost)", res.batteryOk, "Allow background" to { requestBatterySelf() }),
-            Triple("POST_NOTIFICATIONS permission", res.notifOk, "Request" to { requestNotification() }),
-            Triple("Free space >512MB (${String.format("%.1f", res.freeGb)} GB)", res.spaceOk, "Clear" to { openStorageSettings() }),
-            Triple("Internet", checkInternetSync(), "Check network" to { openWifiSettings() })
+            Check(getString(R.string.scan_terminal), res.shellOk, getString(R.string.scan_action_details),
+                getString(if (res.shellOk) R.string.scan_terminal_ok else R.string.scan_terminal_fail)) { showShellInfo() },
+            Check(getString(R.string.scan_storage), res.storageOk, getString(R.string.scan_action_open_storage),
+                getString(if (res.storageOk) R.string.scan_storage_ok else R.string.scan_storage_fail, root)) { openStorageSettings() },
+            Check(getString(R.string.scan_java), res.javaOk, getString(R.string.scan_action_install_jre),
+                if (res.javaOk) getString(R.string.scan_java_ok, res.javaPath ?: "") else getString(R.string.scan_java_fail)) { installJre() },
+            Check(getString(R.string.scan_ubuntu_shell), res.shellOk, getString(R.string.scan_action_details),
+                getString(if (res.shellOk) R.string.scan_ubuntu_shell_ok else R.string.scan_ubuntu_shell_fail)) { showShellInfo() },
+            Check(getString(R.string.scan_battery), res.batteryOk, getString(R.string.scan_action_allow_background),
+                getString(if (res.batteryOk) R.string.scan_battery_ok else R.string.scan_battery_fail)) { requestBatterySelf() },
+            Check(getString(R.string.scan_notifications), res.notifOk, getString(R.string.scan_action_request),
+                getString(if (res.notifOk) R.string.scan_notifications_ok else R.string.scan_notifications_fail)) { requestNotification() },
+            Check(getString(R.string.scan_space), res.spaceOk, getString(R.string.scan_action_clear),
+                getString(if (res.spaceOk) R.string.scan_space_ok else R.string.scan_space_fail, free)) { openStorageSettings() },
+            Check(getString(R.string.scan_internet), internetOk, getString(R.string.scan_action_check_network),
+                getString(if (internetOk) R.string.scan_internet_ok else R.string.scan_internet_fail)) { openWifiSettings() }
         )
         binding.checkContainer.removeAllViews()
         var passed = 0
-        for ((title, ok, actionPair) in checks) {
-            if (ok) passed++
-            addCheck(title, ok, actionPair.first, actionPair.second)
-        }
-        // Java path detail (real path, middle-truncated by the row layout).
-        if (res.javaPath != null) {
-            addNote("Java: ${res.javaPath}")
+        for (c in checks) {
+            if (c.ok) passed++
+            addCheck(c)
         }
         // Health summary bound to the real pass counts.
-        binding.healthTitle.text = "$passed/8 Passed"
+        binding.healthTitle.text = getString(R.string.scan_passed, passed, checks.size)
+        binding.healthStatusChip.visibility = View.VISIBLE
         if (passed == checks.size) {
-            binding.healthSubtitle.text = "All systems operational"
+            binding.healthSubtitle.text = getString(R.string.scan_all_ok)
             binding.healthSubtitle.setTextColor(ContextCompat.getColor(this, R.color.tertiary))
-            binding.healthStatusChip.visibility = View.VISIBLE
-            binding.healthStatusChip.text = "$passed operational"
+            binding.healthStatusChip.text = getString(R.string.scan_chip_ok)
             binding.healthStatusChip.setTextColor(ContextCompat.getColor(this, R.color.tertiary))
             binding.healthStatusChip.setBackgroundResource(R.drawable.bg_scan_ok)
             binding.warnCard.visibility = View.GONE
         } else {
             val missing = checks.size - passed
-            binding.healthSubtitle.text = "$missing issue${if (missing == 1) "" else "s"} require${if (missing == 1) "s" else ""} attention"
+            val text = resources.getQuantityString(R.plurals.scan_issues, missing, missing)
+            binding.healthSubtitle.text = text
             binding.healthSubtitle.setTextColor(ContextCompat.getColor(this, R.color.error))
-            binding.healthStatusChip.visibility = View.VISIBLE
-            binding.healthStatusChip.text = "$missing issue${if (missing == 1) "" else "s"} require attention"
+            binding.healthStatusChip.text = text
             binding.healthStatusChip.setTextColor(ContextCompat.getColor(this, R.color.error))
             binding.healthStatusChip.setBackgroundResource(R.drawable.bg_scan_fail)
             binding.warnCard.visibility = View.VISIBLE
         }
-        binding.autoCheckAge.text = "Auto-check: just now"
+        binding.autoCheckAge.text = getString(R.string.scan_checked_now)
     }
 
-    private fun addCheck(title: String, ok: Boolean, actionText: String, action: () -> Unit) {
+    private fun addCheck(c: Check) {
         val row = ItemDeviceCheckBinding.inflate(LayoutInflater.from(this), binding.checkContainer, false)
-        row.checkIcon.text = if (ok) "✓" else "✗"
+        row.checkIcon.text = if (c.ok) "✓" else "✗"
         row.checkIcon.setTextColor(
-            ContextCompat.getColor(this, if (ok) R.color.tertiary else R.color.error)
+            ContextCompat.getColor(this, if (c.ok) R.color.tertiary else R.color.error)
         )
         row.checkIcon.setBackgroundResource(
-            if (ok) R.drawable.bg_scan_ok else R.drawable.bg_scan_fail
+            if (c.ok) R.drawable.bg_scan_ok else R.drawable.bg_scan_fail
         )
-        row.checkTitle.text = title
+        row.checkTitle.text = c.title
         row.checkStatus.visibility = View.VISIBLE
-        row.checkStatus.text = if (ok) "OK" else "FAILED"
+        row.checkStatus.text = getString(if (c.ok) R.string.scan_status_ok else R.string.scan_status_fail)
         row.checkStatus.setTextColor(
-            ContextCompat.getColor(this, if (ok) R.color.tertiary else R.color.error)
+            ContextCompat.getColor(this, if (c.ok) R.color.tertiary else R.color.error)
         )
         row.checkStatus.setBackgroundResource(
-            if (ok) R.drawable.bg_scan_ok else R.drawable.bg_scan_fail
+            if (c.ok) R.drawable.bg_scan_ok else R.drawable.bg_scan_fail
         )
-        row.checkAction.text = if (ok) "OK" else actionText
-        row.checkAction.isEnabled = !ok
-        row.checkAction.alpha = if (ok) 0.5f else 1f
-        row.checkAction.setOnClickListener { action() }
-        row.checkDetail.text = getDetail(title, ok)
+        // A passed check needs no action: the status badge already says OK.
+        row.checkAction.visibility = if (c.ok) View.GONE else View.VISIBLE
+        row.checkAction.text = c.actionText
+        row.checkAction.setOnClickListener { c.action() }
+        row.checkDetail.text = c.detail
         binding.checkContainer.addView(row.root)
-    }
-
-    private fun addNote(text: String) {
-        val row = ItemDeviceCheckBinding.inflate(LayoutInflater.from(this), binding.checkContainer, false)
-        row.checkIcon.text = "i"
-        row.checkIcon.setTextColor(ContextCompat.getColor(this, R.color.secondary))
-        row.checkIcon.setBackgroundResource(R.drawable.bg_port_chip)
-        row.checkTitle.text = text
-        row.checkStatus.visibility = View.GONE
-        row.checkAction.visibility = View.GONE
-        row.checkDetail.text = ""
-        binding.checkContainer.addView(row.root)
-    }
-
-    private fun getDetail(title: String, ok: Boolean): String {
-        return when {
-            title.contains("Built-in terminal") -> if (ok) "ProcessBuilder sh works" else "sh unavailable (very rare). Reboot the device"
-            title.contains("Internal storage") -> {
-                val root = filesDir.absolutePath
-                if (ok) "Available: $root" else "Not writable: $root"
-            }
-            title.contains("Built-in Java") -> {
-                val java = try { com.pockethost.app.embedded.EmbeddedJava.findJava(this) } catch (_: Exception) { null }
-                if (ok) "Found: $java" else "Not found. Press Install JRE (needs internet, ~100MB)"
-            }
-            title.contains("Ubuntu") -> if (ok) "sh -i ready for commands" else "sh unavailable"
-            title.contains("Battery") -> if (ok) "Optimization ignore enabled" else "System may kill the background service"
-            title.contains("POST_NOTIFICATIONS") -> if (ok) "POST_NOTIFICATIONS granted" else "Required for foreground service"
-            title.contains("Free space") -> {
-                val free = getFreeSpaceGB()
-                if (ok) "${String.format("%.1f", free)} GB free" else "${String.format("%.1f", free)} GB <0.5GB, free up space"
-            }
-            title.contains("Internet") -> if (ok) "Reachable (or cached)" else "Check failed. Enable WiFi/mobile data"
-            else -> ""
-        }
     }
 
     private fun checkEmbeddedShell(): Boolean {
@@ -298,7 +278,7 @@ class DeviceScanActivity : AppCompatActivity() {
             val result = withContext(Dispatchers.IO) { checkInternet() }
             internetCache = result
             refresh()
-            if (!result) Toast.makeText(this@DeviceScanActivity, "Internet unavailable", Toast.LENGTH_SHORT).show()
+            if (!result) Toast.makeText(this@DeviceScanActivity, getString(R.string.scan_internet_unavailable), Toast.LENGTH_SHORT).show()
         }
         refresh()
     }
@@ -323,16 +303,16 @@ class DeviceScanActivity : AppCompatActivity() {
             !checkNotification() -> requestNotification()
             !checkBatterySelf() -> requestBatterySelf()
             !checkJava() -> installJre()
-            else -> Toast.makeText(this, "All set: built-in terminal needs no permissions", Toast.LENGTH_LONG).show()
+            else -> Toast.makeText(this, getString(R.string.scan_all_set), Toast.LENGTH_LONG).show()
         }
     }
 
     private fun showShellInfo() {
-        Toast.makeText(this, "Built-in terminal: sh + stdin/stdout, logs in filesDir/servers/<id>/server.log", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.scan_shell_info), Toast.LENGTH_LONG).show()
     }
 
     private fun installJre() {
-        Toast.makeText(this, "JRE download starts on first Minecraft server launch", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.scan_jre_info), Toast.LENGTH_LONG).show()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 com.pockethost.app.embedded.EmbeddedBootstrap.ensureJava(this@DeviceScanActivity) {}
@@ -377,7 +357,7 @@ class DeviceScanActivity : AppCompatActivity() {
     private fun setupUpdateCard() {
         try {
             binding.updateTitle.text = "Installed ${AppUpdater.currentLabel()}"
-            binding.updateSubtitle.text = "Tap Check for updates — optional, universal APK."
+            binding.updateSubtitle.text = getString(R.string.upd_hint)
             binding.updateProgress.visibility = View.GONE
             // Only Check is visible at first; Install appears when an update
             // is found and downloads + installs in one tap.
@@ -395,16 +375,16 @@ class DeviceScanActivity : AppCompatActivity() {
                 // Keep Install visible only if we already have an APK on disk.
                 binding.btnInstallUpdate.visibility =
                     if (downloadedApk?.exists() == true) View.VISIBLE else View.GONE
-                binding.updateSubtitle.text = "Checking GitHub releases…"
+                binding.updateSubtitle.text = getString(R.string.upd_checking)
                 val info = withContext(Dispatchers.IO) { AppUpdater.checkForUpdate() }
                 if (info == null) {
                     pendingUpdate = null
                     binding.updateTitle.text = "Installed ${AppUpdater.currentLabel()} — up to date"
-                    binding.updateSubtitle.text = "No newer release found."
+                    binding.updateSubtitle.text = getString(R.string.upd_none)
                 } else {
                     pendingUpdate = info
                     val sizeMb = if (info.assetSize > 0) info.assetSize / 1024 / 1024 else -1
-                    binding.updateTitle.text = "Update available: ${info.tag} (${info.assetName})"
+                    binding.updateTitle.text = getString(R.string.upd_available, info.tag)
                     binding.updateSubtitle.text = buildString {
                         append("Installed ${AppUpdater.currentLabel()}")
                         if (sizeMb >= 0) append(" • ~${sizeMb} MB")
@@ -415,7 +395,7 @@ class DeviceScanActivity : AppCompatActivity() {
                     Toast.makeText(this@DeviceScanActivity, "Update ${info.tag} found (optional)", Toast.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {
-                try { binding.updateSubtitle.text = "Check failed — no internet?" } catch (_: Exception) {}
+                try { binding.updateSubtitle.text = getString(R.string.upd_check_failed) } catch (_: Exception) {}
             } finally {
                 try { binding.btnCheckUpdate.isEnabled = true } catch (_: Exception) {}
             }
@@ -428,7 +408,7 @@ class DeviceScanActivity : AppCompatActivity() {
      */
     private fun onInstallClicked() {
         val info = pendingUpdate ?: run {
-            Toast.makeText(this, "Check for updates first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.upd_check_first), Toast.LENGTH_SHORT).show()
             return
         }
         if (!AppUpdater.canRequestInstall(this)) {
@@ -438,9 +418,9 @@ class DeviceScanActivity : AppCompatActivity() {
                     data = Uri.parse("package:$packageName")
                 }
                 unknownSourcesLauncher.launch(intent)
-                Toast.makeText(this, "Allow installs from PocketHost, then tap Install again", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.upd_allow_then_retry), Toast.LENGTH_LONG).show()
             } catch (_: Exception) {
-                Toast.makeText(this, "Allow installs from this source in Settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.upd_allow_in_settings), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -470,13 +450,13 @@ class DeviceScanActivity : AppCompatActivity() {
                     downloadedApk = file
                     installDownloadedApk()
                 } else {
-                    binding.updateSubtitle.text = "Download failed — try again."
+                    binding.updateSubtitle.text = getString(R.string.upd_download_failed)
                     binding.btnInstallUpdate.isEnabled = true
                 }
             } catch (_: Exception) {
                 try {
                     binding.updateProgress.visibility = View.GONE
-                    binding.updateSubtitle.text = "Download failed — try again."
+                    binding.updateSubtitle.text = getString(R.string.upd_download_failed)
                     binding.btnInstallUpdate.isEnabled = true
                 } catch (_: Exception) {}
             } finally {
@@ -491,16 +471,16 @@ class DeviceScanActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 binding.btnInstallUpdate.isEnabled = false
-                binding.updateSubtitle.text = "Sending to installer… (system will ask)"
+                binding.updateSubtitle.text = getString(R.string.upd_sending)
                 val ok = AppUpdater.installViaSession(this@DeviceScanActivity, apk)
                 if (!ok) {
-                    binding.updateSubtitle.text = "Installer rejected the session — try again."
+                    binding.updateSubtitle.text = getString(R.string.upd_rejected)
                     binding.btnInstallUpdate.isEnabled = true
                 }
                 // On success the system consent dialog takes over; nothing else to do.
             } catch (_: Exception) {
                 try {
-                    binding.updateSubtitle.text = "Install failed — try again."
+                    binding.updateSubtitle.text = getString(R.string.upd_install_failed)
                     binding.btnInstallUpdate.isEnabled = true
                 } catch (_: Exception) {}
             }

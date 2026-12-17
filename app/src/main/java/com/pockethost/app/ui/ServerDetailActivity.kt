@@ -217,7 +217,7 @@ class ServerDetailActivity : AppCompatActivity() {
             saveMinecraftSettings()
         }
         binding.mcSettings.sliderViewDistance.addOnChangeListener { _, value, _ ->
-            binding.mcSettings.tvViewDistance.text = "${value.toInt()} chunks"
+            binding.mcSettings.tvViewDistance.text = getString(R.string.chunks_fmt, value.toInt())
         }
         // Save only when the thumb is released, not on every tick
         binding.mcSettings.sliderViewDistance.addOnSliderTouchListener(
@@ -259,7 +259,7 @@ class ServerDetailActivity : AppCompatActivity() {
                 ) {
                     Toast.makeText(
                         this@ServerDetailActivity,
-                        "Saved. Applies after server restart.",
+                        getString(R.string.saved_after_restart),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -281,8 +281,8 @@ class ServerDetailActivity : AppCompatActivity() {
                         val appliedSim = ServerProperties.readSimulationDistance(workDir)
                         Toast.makeText(
                             this@ServerDetailActivity,
-                            if (applied != null) "Saved and applied: view-distance=$applied, simulation-distance=${appliedSim ?: applied}."
-                            else "Saved and applied.",
+                            if (applied != null) getString(R.string.saved_applied_vd, applied.toString(), (appliedSim ?: applied).toString())
+                            else getString(R.string.saved_applied),
                             Toast.LENGTH_SHORT
                         ).show()
                     } catch (e: Exception) {
@@ -376,7 +376,7 @@ class ServerDetailActivity : AppCompatActivity() {
                 val ver = server.config.minecraftVersion ?: ""
                 "Minecraft $loader $ver".trim()
             } else {
-                "Ubuntu PRoot sandbox"
+                getString(R.string.ubuntu_sandbox)
             }
             serverPort.text = ":${server.port}"
             val letter = server.name.firstOrNull()?.uppercase() ?: "?"
@@ -452,8 +452,8 @@ class ServerDetailActivity : AppCompatActivity() {
                         }
                     }
                     mcSettings.tvViewDistance.text =
-                        if (viewDistanceDragging) "${mcSettings.sliderViewDistance.value.toInt()} chunks"
-                        else "${server.config.effectiveViewDistance} chunks"
+                        if (viewDistanceDragging) getString(R.string.chunks_fmt, mcSettings.sliderViewDistance.value.toInt())
+                        else getString(R.string.chunks_fmt, server.config.effectiveViewDistance)
                 } catch (_: Exception) {
                 } finally {
                     suppressSettingsSave = false
@@ -537,7 +537,7 @@ class ServerDetailActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(
                     this@ServerDetailActivity,
-                    "Still stopping (world save). Press Start when Stopped.",
+                    getString(R.string.still_stopping),
                     Toast.LENGTH_LONG
                 ).show()
                 try { repository.getServer(id).first()?.let { updateUI(it) } } catch (_: Exception) {}
@@ -644,7 +644,7 @@ class ServerDetailActivity : AppCompatActivity() {
                     "installed" -> {
                         binding.tvUbuntuStatus.text =
                             "Ubuntu ${EmbeddedUbuntu.UBUNTU_VERSION} installed (proot, apt works)."
-                        binding.btnInstallUbuntu.text = "Reinstall Ubuntu"
+                        binding.btnInstallUbuntu.text = getString(R.string.ubuntu_reinstall)
                         binding.btnInstallUbuntu.isEnabled = true
                     }
                     "unsupported" -> {
@@ -653,8 +653,8 @@ class ServerDetailActivity : AppCompatActivity() {
                     }
                     else -> {
                         binding.tvUbuntuStatus.text =
-                            "Not installed (~30MB download, ~150MB on disk). Start downloads it automatically."
-                        binding.btnInstallUbuntu.text = "Download Ubuntu (~30MB)"
+                            getString(R.string.ubuntu_not_installed)
+                        binding.btnInstallUbuntu.text = getString(R.string.ubuntu_download)
                         binding.btnInstallUbuntu.isEnabled = true
                     }
                 }
@@ -665,7 +665,7 @@ class ServerDetailActivity : AppCompatActivity() {
 
     private fun installUbuntu() {
         binding.btnInstallUbuntu.isEnabled = false
-        binding.btnInstallUbuntu.text = "Downloading..."
+        binding.btnInstallUbuntu.text = getString(R.string.ubuntu_downloading)
         lifecycleScope.launch {
             val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try {
@@ -683,7 +683,7 @@ class ServerDetailActivity : AppCompatActivity() {
             try {
                 android.widget.Toast.makeText(
                     this@ServerDetailActivity,
-                    if (ok) "Ubuntu installed" else "Ubuntu install did not finish, see status",
+                    getString(if (ok) R.string.ubuntu_installed else R.string.ubuntu_install_failed),
                     android.widget.Toast.LENGTH_LONG
                 ).show()
             } catch (_: Exception) {
@@ -867,7 +867,7 @@ class ServerDetailActivity : AppCompatActivity() {
                 val totalGb = stat.totalBytes / 1024.0 / 1024.0 / 1024.0
                 binding.tileDisk.text = String.format(Locale.US, "%.1f GB", freeGb)
                 binding.tileDiskSub.text =
-                    "free of ${String.format(Locale.US, "%.0f", totalGb)} GB"
+                    getString(R.string.disk_free_of, String.format(Locale.US, "%.0f", totalGb))
                 val usedPct = if (totalGb > 0) (((totalGb - freeGb) * 100) / totalGb).toInt().coerceIn(0, 100) else 0
                 binding.diskBar.progress = usedPct
             } catch (_: Exception) {

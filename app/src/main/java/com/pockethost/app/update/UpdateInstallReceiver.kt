@@ -40,13 +40,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                Toast.makeText(context, "Update installed", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(com.pockethost.app.R.string.upd_installed), Toast.LENGTH_LONG).show()
             }
             else -> {
                 Log.w(TAG, "install status=$status msg=$msg")
                 Toast.makeText(
                     context,
-                    "Update failed${if (msg.isNullOrBlank()) "" else ": $msg"}",
+                    if (msg.isNullOrBlank()) context.getString(com.pockethost.app.R.string.upd_failed) else context.getString(com.pockethost.app.R.string.upd_failed_msg, msg),
                     Toast.LENGTH_LONG
                 ).show()
             }

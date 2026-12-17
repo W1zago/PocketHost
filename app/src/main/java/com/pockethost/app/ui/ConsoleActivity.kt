@@ -400,10 +400,10 @@ class ConsoleActivity : AppCompatActivity() {
         menuInfo: ContextMenu.ContextMenuInfo?
     ) {
         super.onCreateContextMenu(menu, v, menuInfo)
-        menu?.add(0, 1, 0, "Copy selection")
-        menu?.add(0, 2, 0, "Copy all")
-        menu?.add(0, 3, 0, "Share log")
-        menu?.add(0, 4, 0, "Clear console")
+        menu?.add(0, 1, 0, getString(R.string.con_copy_selection))
+        menu?.add(0, 2, 0, getString(R.string.con_copy_all))
+        menu?.add(0, 3, 0, getString(R.string.con_share_log))
+        menu?.add(0, 4, 0, getString(R.string.con_clear))
     }
 
     override fun onContextItemSelected(item: MenuItem): Boolean {
@@ -469,27 +469,27 @@ class ConsoleActivity : AppCompatActivity() {
         } finally {
             inputProgrammatic = false
         }
-        Toast.makeText(this, "Console cleared (log file kept)", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.con_cleared), Toast.LENGTH_SHORT).show()
     }
 
     private fun shareLog() {
         val logText = fullLogText()
         if (logText.isBlank()) {
-            Toast.makeText(this, "Log is empty", Toast.LENGTH_SHORT).show(); return
+            Toast.makeText(this, getString(R.string.con_log_empty), Toast.LENGTH_SHORT).show(); return
         }
         val intent = android.content.Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, logText)
-            putExtra(Intent.EXTRA_SUBJECT, "PocketHost server log")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.con_log_subject))
         }
-        startActivity(Intent.createChooser(intent, "Share log"))
+        startActivity(Intent.createChooser(intent, getString(R.string.con_share_log)))
     }
 
     private fun copyToClipboard(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText("console", text)
         clipboard.setPrimaryClip(clip)
-        Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.con_copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun setupConsole() {
@@ -766,7 +766,7 @@ class ConsoleActivity : AppCompatActivity() {
             if (data.endsWith("\n")) EmbeddedProcessManager.sendInput(id, data)
             else EmbeddedProcessManager.sendRaw(id, data.toByteArray(Charsets.UTF_8))
         } catch (_: Exception) { false }
-        if (!ok) appendOutput("[process not running]\n")
+        if (!ok) appendOutput(getString(R.string.con_not_running) + "\n")
     }
 
     private fun writeToProcess(data: String) {
@@ -780,7 +780,7 @@ class ConsoleActivity : AppCompatActivity() {
         }
         if (!ok) {
             // process not running - show a hint, but never ask for permissions
-            appendOutput("[process not running, press Start]\n")
+            appendOutput(getString(R.string.con_not_running_start) + "\n")
         }
     }
 
@@ -806,7 +806,7 @@ class ConsoleActivity : AppCompatActivity() {
                     throw e
                 } catch (e: Exception) {
                     Log.e("ConsoleActivity", "loadServerInfo", e)
-                    appendOutput("ERROR loading console: ${e.message}\n")
+                    appendOutput(getString(R.string.con_load_error, e.message ?: "") + "\n")
                 }
             }
         }
@@ -880,7 +880,7 @@ class ConsoleActivity : AppCompatActivity() {
                 offset = if (len > INITIAL_TAIL_SIZE) len - INITIAL_TAIL_SIZE else 0L
             } catch (_: Exception) {}
             if (offset == 0L) {
-                withContext(Dispatchers.Main) { appendOutput("Built-in terminal ready.\n") }
+                withContext(Dispatchers.Main) { appendOutput(getString(R.string.con_ready) + "\n") }
             }
             // legacy SAF log: for old servers (content://) show a migration hint
             try {

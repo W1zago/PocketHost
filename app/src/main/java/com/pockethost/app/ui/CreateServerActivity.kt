@@ -1,5 +1,6 @@
 package com.pockethost.app.ui
 
+import com.pockethost.app.R
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -81,7 +82,7 @@ class CreateServerActivity : AppCompatActivity() {
     ) { granted ->
         if (granted) openFolderPicker()
         else {
-            Snackbar.make(binding.root, "No permission - cannot pick a custom folder", Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.root, getString(R.string.cs_no_perm_folder), Snackbar.LENGTH_LONG).show()
             updateStoragePreview()
         }
     }
@@ -126,7 +127,7 @@ class CreateServerActivity : AppCompatActivity() {
         // to avoid overlap of TextInputLayout hint ("Start Command")
         // with EditText hint inside the same layout.
         binding.etStartCommand.isEnabled = false
-        binding.etStartCommand.setText("Generated automatically (built-in terminal)")
+        binding.etStartCommand.setText(getString(R.string.cs_auto_command))
     }
 
     private fun setupToolbar() {
@@ -214,7 +215,7 @@ class CreateServerActivity : AppCompatActivity() {
         val snappedRecommended = snapRam(recommendedMax.toFloat()).toInt()
         binding.etMaxMemory.setText(snappedRecommended.toString())
         binding.etMinMemory.setText(recommendedMin.toString())
-        binding.tvRamHost.text = "Host • ${totalMb / 1024} GB total, $snappedRecommended MB recommended"
+        binding.tvRamHost.text = getString(R.string.cs_ram_host, (totalMb / 1024).toInt(), snappedRecommended.toInt())
         binding.tvRamValue.text = "$snappedRecommended MB"
         setRamSliderSafe(snappedRecommended.toFloat())
 
@@ -230,7 +231,7 @@ class CreateServerActivity : AppCompatActivity() {
             // et stays exact for backend (JVM accepts any MB),
             // slider is only snapped+coerced preview (valueTo=3072, step 64).
             setRamSliderSafe(maxAllowed.toFloat())
-            Snackbar.make(binding.root, "Using device RAM share: $maxAllowed MB (of ${total} MB)", Snackbar.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, getString(R.string.cs_ram_share, maxAllowed, total), Snackbar.LENGTH_SHORT).show()
         }
     }
 
@@ -293,7 +294,7 @@ class CreateServerActivity : AppCompatActivity() {
         binding.btnVerifyPort.setOnClickListener {
             val port = binding.etPort.text?.toString()?.trim()?.toIntOrNull()
             if (port == null || port !in 1..65535) {
-                binding.tvPortStatus.text = "Invalid port (1–65535)"
+                binding.tvPortStatus.text = getString(R.string.cs_bad_port_range)
                 binding.tvPortStatus.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, com.pockethost.app.R.color.badge_error_fg)
                 )
@@ -344,16 +345,16 @@ class CreateServerActivity : AppCompatActivity() {
     }
 
     private fun viewDistanceLabel(chunks: Int): String =
-        "$chunks chunks"
+        getString(R.string.chunks_fmt, chunks)
 
     private fun storageShortName(kind: EmbeddedPaths.StorageKind): String = when (kind) {
-        EmbeddedPaths.StorageKind.EXTERNAL -> "external"
-        EmbeddedPaths.StorageKind.CUSTOM -> "custom folder"
-        else -> "internal"
+        EmbeddedPaths.StorageKind.EXTERNAL -> getString(R.string.cs_loc_external)
+        EmbeddedPaths.StorageKind.CUSTOM -> getString(R.string.cs_loc_custom)
+        else -> getString(R.string.cs_loc_internal)
     }
 
     private fun formatFree(bytes: Long): String {
-        if (bytes < 0) return "unknown"
+        if (bytes < 0) return getString(R.string.cs_unknown)
         val gb = bytes / 1024.0 / 1024.0 / 1024.0
         return if (gb >= 1) String.format(java.util.Locale.US, "%.1f GB", gb)
         else "${bytes / 1024 / 1024} MB"
@@ -362,7 +363,7 @@ class CreateServerActivity : AppCompatActivity() {
     private fun storageRootPath(kind: EmbeddedPaths.StorageKind): String {
         return try {
             if (kind == EmbeddedPaths.StorageKind.EXTERNAL) {
-                EmbeddedPaths.externalServersRoot(this)?.absolutePath ?: "unavailable"
+                EmbeddedPaths.externalServersRoot(this)?.absolutePath ?: getString(R.string.cs_unavailable)
             } else {
                 EmbeddedPaths.serversRoot(this).absolutePath
             }
@@ -378,27 +379,27 @@ class CreateServerActivity : AppCompatActivity() {
             EmbeddedPaths.StorageKind.EXTERNAL -> {
                 rootText = storageRootPath(EmbeddedPaths.StorageKind.EXTERNAL) + "/<auto>"
                 freeText = formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.EXTERNAL))
-                label = "external"
+                label = getString(R.string.cs_loc_external)
             }
             EmbeddedPaths.StorageKind.CUSTOM -> {
                 val root = customRoot
                 if (root.isNullOrEmpty()) {
-                    rootText = "(folder not picked yet - press the button below)"
+                    rootText = getString(R.string.cs_folder_not_picked)
                     freeText = "—"
                 } else {
-                    rootText = "$root/<server name>"
+                    rootText = "$root/" + getString(R.string.cs_server_name_placeholder)
                     freeText = formatFree(freeOfPath(root))
                 }
-                label = "custom folder"
+                label = getString(R.string.cs_loc_custom)
             }
             else -> {
                 rootText = storageRootPath(EmbeddedPaths.StorageKind.INTERNAL) + "/<auto>"
                 freeText = formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.INTERNAL))
-                label = "internal"
+                label = getString(R.string.cs_loc_internal)
             }
         }
-        binding.etWorkingDir.setText("$rootText - free $freeText")
-        binding.btnBrowseDirectory.text = "Location: $label (change)"
+        binding.etWorkingDir.setText(getString(R.string.cs_dir_free, rootText, freeText))
+        binding.btnBrowseDirectory.text = getString(R.string.cs_location, label)
     }
 
     private fun freeOfPath(path: String): Long {
@@ -410,7 +411,7 @@ class CreateServerActivity : AppCompatActivity() {
         val items = mutableListOf<String>()
         kinds.add(EmbeddedPaths.StorageKind.INTERNAL)
         items.add(
-            "Internal storage (free ${formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.INTERNAL))})\n" +
+            getString(R.string.cs_opt_internal, formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.INTERNAL))) + "\n" +
                 storageRootPath(EmbeddedPaths.StorageKind.INTERNAL)
         )
         val notes = mutableListOf<String>()
@@ -418,25 +419,25 @@ class CreateServerActivity : AppCompatActivity() {
         if (extRoot != null) {
             kinds.add(EmbeddedPaths.StorageKind.EXTERNAL)
             items.add(
-                "External storage - SD/USB, visible over USB (free ${formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.EXTERNAL))})\n" +
+                getString(R.string.cs_opt_external, formatFree(EmbeddedPaths.freeBytes(this, EmbeddedPaths.StorageKind.EXTERNAL))) + "\n" +
                     extRoot.absolutePath
             )
         } else {
-            notes.add("External storage unavailable on this device (no SD card or storage ejected).")
+            notes.add(getString(R.string.cs_no_external))
         }
         kinds.add(EmbeddedPaths.StorageKind.CUSTOM)
         items.add(
-            "Custom folder...\n" +
-                (customRoot ?: "e.g. Downloads (needs all-files access)")
+            getString(R.string.cs_opt_custom) + "\n" +
+                (customRoot ?: getString(R.string.cs_custom_example))
         )
         if (!EmbeddedPaths.hasAllFilesAccess(this) &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
         ) {
-            notes.add("A custom folder needs 'all files access' - a system screen will open.")
+            notes.add(getString(R.string.cs_custom_needs_access))
         }
         val checked = kinds.indexOf(selectedStorage).coerceAtLeast(0)
         AlertDialog.Builder(this)
-            .setTitle("Server location")
+            .setTitle(getString(R.string.cs_location_title))
             .setMessage(if (notes.isEmpty()) null else notes.joinToString("\n\n"))
             .setSingleChoiceItems(items.toTypedArray(), checked) { d, which ->
                 val picked = kinds[which]
@@ -447,7 +448,7 @@ class CreateServerActivity : AppCompatActivity() {
                     updateStoragePreview()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.ui_cancel), null)
             .show()
     }
 
@@ -458,13 +459,13 @@ class CreateServerActivity : AppCompatActivity() {
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             AlertDialog.Builder(this)
-                .setTitle("Files access")
-                .setMessage("To pick a custom folder (e.g. Downloads), grant 'all files access' on the next system screen. Without it only the app internal and external storage are available.")
-                .setPositiveButton("Open settings") { _, _ ->
+                .setTitle(getString(R.string.cs_files_access))
+                .setMessage(getString(R.string.cs_files_access_msg))
+                .setPositiveButton(getString(R.string.cs_open_settings)) { _, _ ->
                     pendingFolderPickAfterSettings = true
                     openAllFilesSettings()
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.ui_cancel), null)
                 .show()
         } else {
             writePermLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -479,7 +480,7 @@ class CreateServerActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }
         pendingFolderPickAfterSettings = false
-        Snackbar.make(binding.root, "Failed to open settings", Snackbar.LENGTH_LONG).show()
+        Snackbar.make(binding.root, getString(R.string.cs_settings_failed), Snackbar.LENGTH_LONG).show()
     }
 
     // H4: getExternalStorageDirectory deprecated - here only the start folder for picker.
@@ -507,16 +508,16 @@ class CreateServerActivity : AppCompatActivity() {
         if (selectedStorage == EmbeddedPaths.StorageKind.CUSTOM) {
             val rootPath = customRoot
             if (rootPath.isNullOrEmpty()) {
-                Snackbar.make(binding.root, "Pick a custom folder first", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.cs_pick_folder_first), Snackbar.LENGTH_LONG).show()
                 return null
             }
             if (!EmbeddedPaths.hasAllFilesAccess(this)) {
-                Snackbar.make(binding.root, "No access to the folder. Grant 'all files access'.", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.cs_no_folder_access), Snackbar.LENGTH_LONG).show()
                 return null
             }
             val root = File(rootPath)
             if (!root.isDirectory) {
-                Snackbar.make(binding.root, "Folder not found: $rootPath", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.cs_folder_not_found, rootPath), Snackbar.LENGTH_LONG).show()
                 return null
             }
             // Subfolder by server name, on collision - with suffix. Never touch a foreign non-empty folder.
@@ -528,7 +529,7 @@ class CreateServerActivity : AppCompatActivity() {
                 i++
             }
             if (EmbeddedPaths.prepareCustomDir(dir.absolutePath) == null) {
-                Snackbar.make(binding.root, "Folder not writable: ${dir.absolutePath}", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.cs_folder_not_writable, dir.absolutePath), Snackbar.LENGTH_LONG).show()
                 return null
             }
             val abs = dir.absolutePath
@@ -537,11 +538,11 @@ class CreateServerActivity : AppCompatActivity() {
         val dir = try {
             EmbeddedPaths.serverDir(this, serverId, selectedStorage).apply { mkdirs() }
         } catch (e: Exception) {
-            Snackbar.make(binding.root, "Failed to create folder: ${e.message}", Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.root, getString(R.string.cs_folder_create_failed, e.message ?: ""), Snackbar.LENGTH_LONG).show()
             return null
         }
         if (!dir.exists() || !dir.canWrite()) {
-            Snackbar.make(binding.root, "Storage not writable. Pick another location.", Snackbar.LENGTH_LONG).show()
+            Snackbar.make(binding.root, getString(R.string.cs_storage_not_writable), Snackbar.LENGTH_LONG).show()
             return null
         }
         val uri = EmbeddedPaths.storageUri(serverId, selectedStorage)
@@ -570,11 +571,11 @@ class CreateServerActivity : AppCompatActivity() {
         when (selectedServerType) {
             ServerType.MINECRAFT -> {
                 if (binding.etPort.text.isNullOrEmpty()) binding.etPort.setText("25565")
-                binding.etStartCommand.setText("Generated automatically (built-in terminal)")
+                binding.etStartCommand.setText(getString(R.string.cs_auto_command))
             }
             ServerType.UBUNTU_SERVER -> {
                 if (binding.etPort.text.isNullOrEmpty()) binding.etPort.setText("22")
-                binding.etStartCommand.setText("proot Ubuntu 22.04 (auto)")
+                binding.etStartCommand.setText(getString(R.string.cs_auto_command_ubuntu))
             }
         }
         updateCreateButtonState()
@@ -601,21 +602,21 @@ class CreateServerActivity : AppCompatActivity() {
         val name = binding.etServerName.text.toString().trim()
         if (selectedServerType == ServerType.UBUNTU_SERVER) {
             if (name.isEmpty()) {
-                Snackbar.make(binding.root, "Enter server name", Snackbar.LENGTH_SHORT).show(); return
+                Snackbar.make(binding.root, getString(R.string.cs_enter_name), Snackbar.LENGTH_SHORT).show(); return
             }
             proceedCreateGeneric(name, 22)
             return
         }
         val portStr = binding.etPort.text.toString().trim()
         if (name.isEmpty()) {
-            Snackbar.make(binding.root, "Enter server name", Snackbar.LENGTH_SHORT).show(); return
+            Snackbar.make(binding.root, getString(R.string.cs_enter_name), Snackbar.LENGTH_SHORT).show(); return
         }
         val port = portStr.toIntOrNull()
         if (port == null || port !in 1..65535) {
-            Snackbar.make(binding.root, "Bad port", Snackbar.LENGTH_SHORT).show(); return
+            Snackbar.make(binding.root, getString(R.string.cs_bad_port), Snackbar.LENGTH_SHORT).show(); return
         }
         if (selectedServerType == ServerType.MINECRAFT && !binding.cbEula.isChecked) {
-            Snackbar.make(binding.root, "Accept the Minecraft EULA to create the server", Snackbar.LENGTH_SHORT).show(); return
+            Snackbar.make(binding.root, getString(R.string.cs_accept_eula), Snackbar.LENGTH_SHORT).show(); return
         }
         if (selectedServerType == ServerType.MINECRAFT) {
             val loaderName = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "PAPER" }
@@ -624,10 +625,10 @@ class CreateServerActivity : AppCompatActivity() {
             val version = parseMinecraftVersion(rawVersion)
             if (loader == MinecraftLoader.SPIGOT || loader == MinecraftLoader.BUKKIT || loader == MinecraftLoader.FORGE || loader == MinecraftLoader.NEOFORGE) {
                 AlertDialog.Builder(this)
-                    .setTitle("Manual install required")
-                    .setMessage("The $loaderName downloader is unsupported (installer/BuildTools required).\n\nYou will need to drop ${manualJarFor(loader)} manually via Files after creation.\nPAPER, PURPUR, VANILLA or FABRIC download automatically.\n\nContinue with $loaderName?")
-                    .setPositiveButton("Continue") { _, _ -> proceedCreateMinecraft(name, port) }
-                    .setNegativeButton("Cancel") { d, _ -> d.dismiss() }
+                    .setTitle(getString(R.string.cs_manual_title))
+                    .setMessage(getString(R.string.cs_manual_msg, loaderName, manualJarFor(loader)))
+                    .setPositiveButton(getString(R.string.cs_continue)) { _, _ -> proceedCreateMinecraft(name, port) }
+                    .setNegativeButton(getString(R.string.ui_cancel)) { d, _ -> d.dismiss() }
                     .show()
                 return
             }
@@ -676,7 +677,7 @@ class CreateServerActivity : AppCompatActivity() {
         val viewDistance = binding.mcSettings.sliderViewDistance.value.toInt().coerceIn(2, 32)
 
         binding.btnCreate.isEnabled = false
-        binding.btnCreate.text = "Creating..."
+        binding.btnCreate.text = getString(R.string.cs_creating)
 
         val serverId = UUID.randomUUID().toString()
         val target = resolveTargetDir(serverId, name) ?: run {
@@ -737,7 +738,7 @@ class CreateServerActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 lifecycleScope.launch {
                     repository.createServer(server)
-                    Snackbar.make(binding.root, "Server \"$name\" created in ${storageShortName(selectedStorage)} storage. Press Start ($version, $loader)", Snackbar.LENGTH_LONG).show()
+                    Snackbar.make(binding.root, getString(R.string.cs_created_mc, name, version, loader.toString()), Snackbar.LENGTH_LONG).show()
                     showProvisionDialog(server, dir)
                 }
             }
@@ -746,13 +747,13 @@ class CreateServerActivity : AppCompatActivity() {
 
     private fun showProvisionDialog(server: Server, dir: File) {
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Downloading Minecraft")
-            .setMessage("Download ${server.config.minecraftLoader} ${server.config.minecraftVersion} now?\n(~50-100 MB)\n\nYou may skip - download happens on first Start.")
-            .setPositiveButton("Download") { d, _ ->
+            .setTitle(getString(R.string.cs_dl_title))
+            .setMessage(getString(R.string.cs_dl_msg, server.config.minecraftLoader.toString(), server.config.minecraftVersion.toString()))
+            .setPositiveButton(getString(R.string.cs_download)) { d, _ ->
                 d.dismiss()
                 startProvisioning(server, dir)
             }
-            .setNegativeButton("Later") { d, _ ->
+            .setNegativeButton(getString(R.string.cs_later)) { d, _ ->
                 d.dismiss()
                 finish()
             }
@@ -763,8 +764,8 @@ class CreateServerActivity : AppCompatActivity() {
 
     private fun startProvisioning(server: Server, dir: File) {
         val progressDialog = AlertDialog.Builder(this)
-            .setTitle("Downloading...")
-            .setMessage("Preparing Minecraft server...\n${server.config.minecraftLoader} ${server.config.minecraftVersion}")
+            .setTitle(getString(R.string.cs_downloading))
+            .setMessage(getString(R.string.cs_preparing, server.config.minecraftLoader.toString(), server.config.minecraftVersion.toString()))
             .setCancelable(false)
             .create()
         progressDialog.show()
@@ -779,21 +780,21 @@ class CreateServerActivity : AppCompatActivity() {
                     runOnUiThread { progressDialog.setMessage(logLines.takeLast(8).joinToString("\n")) }
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) { progressDialog.setMessage("Error: ${e.message}") }
+                withContext(Dispatchers.Main) { progressDialog.setMessage(getString(R.string.cs_error, e.message ?: "")) }
                 false
             }
             progressDialog.dismiss()
             binding.btnCreate.isEnabled = true
             binding.btnCreate.text = getString(com.pockethost.app.R.string.create_server)
             if (ok) {
-                Snackbar.make(binding.root, "Ready! Press Start to launch.", Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, getString(R.string.cs_ready), Snackbar.LENGTH_LONG).show()
                 kotlinx.coroutines.delay(1200)
                 finish()
             } else {
-                val details = if (logLines.isNotEmpty()) logLines.takeLast(10).joinToString("\n") else lastMsg.ifEmpty { "unknown error" }
+                val details = if (logLines.isNotEmpty()) logLines.takeLast(10).joinToString("\n") else lastMsg.ifEmpty { getString(R.string.cs_unknown_error) }
                 AlertDialog.Builder(this@CreateServerActivity)
-                    .setTitle("Download error")
-                    .setMessage("Failed to download jar.\n\nDetails:\n$details\n\nWith internet on - try VANILLA/PURPUR/FABRIC instead of PAPER, or drop the jar manually via Files.")
+                    .setTitle(getString(R.string.cs_dl_error))
+                    .setMessage(getString(R.string.cs_dl_error_msg, details))
                     .setPositiveButton("OK") { _, _ -> finish() }
                     .show()
             }
@@ -836,7 +837,7 @@ class CreateServerActivity : AppCompatActivity() {
         )
         lifecycleScope.launch {
             repository.createServer(server)
-            Snackbar.make(binding.root, "Server created in ${storageShortName(selectedStorage)} storage (built-in terminal)", Snackbar.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, getString(R.string.cs_created_generic), Snackbar.LENGTH_SHORT).show()
             finish()
         }
     }
