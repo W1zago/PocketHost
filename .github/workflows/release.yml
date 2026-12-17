@@ -79,11 +79,14 @@ jobs:
           POCKETHOST_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           ./gradlew :app:assembleRelease --stacktrace
-          # Fail if the build silently fell back to the debug key.
+          # Every release must carry the key that signed v1.0.0/v1.0.1 (its DN
+          # says "Android Debug", but it is one fixed key kept in the secrets),
+          # otherwise phones refuse the update. A fresh runner key fails here.
           APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
           "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --print-certs "$APK" | tee certs.txt
-          if grep -q "CN=Android Debug" certs.txt; then
-            echo "::error::APK is debug-signed - check the RELEASE_* secrets."
+          RELEASE_CERT_SHA256="3897f5baaba3359e38b1e2bc69b6625a21449251e3d9857a5ddcd59992dd49a8"
+          if ! grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" certs.txt; then
+            echo "::error::APK is not signed with the PocketHost release key - check the RELEASE_* secrets."
             exit 1
           fi
           ls -lh app/build/outputs/apk/release/
