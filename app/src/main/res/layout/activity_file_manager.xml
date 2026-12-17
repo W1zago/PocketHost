@@ -52,7 +52,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Storage"
+                android:text="@string/ui_storage"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant" />
 
@@ -83,7 +83,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:minHeight="48dp"
-                android:text="New File"
+                android:text="@string/ui_new_file"
                 android:textSize="12sp"
                 style="@style/PocketHost.Button.Tonal" />
 
@@ -94,7 +94,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 android:minHeight="48dp"
-                android:text="New Folder"
+                android:text="@string/ui_new_folder"
                 android:textSize="12sp"
                 style="@style/PocketHost.Button.Tonal" />
 
@@ -117,7 +117,7 @@
                 android:layout_height="48dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_search"
-                android:hint="Search files…"
+                android:hint="@string/ui_search_files"
                 android:textColor="@color/on_surface"
                 android:textColorHint="@color/on_surface_variant"
                 android:textSize="13sp"
@@ -138,7 +138,7 @@
                     android:id="@+id/sortInput"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:text="Name"
+                    android:text="@string/ui_name"
                     android:textSize="12sp"
                     android:textColor="@color/secondary"
                     android:fontFamily="@font/jetbrains_mono_family"
@@ -164,7 +164,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_margin="16dp"
-        android:text="Select this folder"
+        android:text="@string/ui_select_this_folder"
         android:visibility="gone"
         style="@style/PocketHost.Button.Primary" />
 

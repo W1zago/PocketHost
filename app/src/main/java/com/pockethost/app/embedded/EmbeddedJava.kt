@@ -21,9 +21,9 @@ object EmbeddedJava {
     fun bundledJreDir(context: Context): File = File(EmbeddedPaths.toolsDir(context), "jre")
 
     /**
-     * JRE 21 home (for Minecraft 1.20.5+). No stable JRE21 auto-install
-     * (Pojav release archived, JRE21 only as CI artifacts), so the user
-     * drops JRE21 manually via Files into tools/jre21/bin/java.
+     * JRE 21 home (for Minecraft 1.20.5+). Auto-downloaded on the first
+     * start of such a server (see [jre21Asset]); a JRE 21 dropped manually
+     * into tools/jre21/ via Files still works and is never overwritten.
      * In-process and prepare pick it automatically by game version.
      */
     fun bundledJre21Dir(context: Context): File = File(EmbeddedPaths.toolsDir(context), "jre21")
@@ -338,6 +338,44 @@ object EmbeddedJava {
         "x86_64" -> "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ec28559/jre17-x86_64-20210825-release.tar.xz"
         "x86", "i686" -> "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ec28559/jre17-x86-20220225-release.tar.xz"
         else -> "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ec28559/jre17-arm64-20210825-release.tar.xz"
+    }
+
+    /** One pinned download: URL, exact size and published SHA-256. */
+    data class PinnedAsset(val url: String, val size: Long, val sha256: String)
+
+    /**
+     * Android (Bionic) JRE 21 for this ABI, from AngelAuraMC's OpenJDK build
+     * (the maintained PojavLauncher fork behind Amethyst), release
+     * `download_jre21`. Size and SHA-256 are the values GitHub publishes for
+     * the assets; a changed upload fails the check instead of running.
+     * Null on ABIs without a build.
+     */
+    fun jre21Asset(): PinnedAsset? {
+        val base = "https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre21/"
+        return when (abi()) {
+            "arm64-v8a" -> PinnedAsset(base + "jre21-android-arm64.tar.xz", 28675516L,
+                "8d41ec401ee59f7722df60ed991f81ad146e130452804bfdd8a05d3436f7bbfe")
+            "armeabi-v7a", "armeabi" -> PinnedAsset(base + "jre21-android-arm.tar.xz", 26586292L,
+                "96c297487def64666e379a9a363d9955c05b1a0b091b0cf24af88359a66f394a")
+            "x86_64" -> PinnedAsset(base + "jre21-android-x86_64.tar.xz", 29662988L,
+                "cb88723961f5f9ad63afa1f212eb199816c27cabfd7dc66567bde1d8fb69713b")
+            "x86", "i686" -> PinnedAsset(base + "jre21-android-x86.tar.xz", 28689112L,
+                "9b8c7d10c5f751acb3b33506593da44ece52a0fd03e0b3c283ba08a7f285a40f")
+            else -> null
+        }
+    }
+
+    /**
+     * Exact byte sizes of the pinned Pojav JRE 17 assets (GitHub API,
+     * release jre17-ec28559). The release publishes no hashes; an exact size
+     * still catches truncated or swapped files before extraction.
+     */
+    fun expectedJreSize(url: String): Long? = when (url.substringAfterLast('/')) {
+        "jre17-arm64-20210825-release.tar.xz" -> 38065004L
+        "jre17-arm-20210914-release.tar.xz" -> 37378360L
+        "jre17-x86_64-20210825-release.tar.xz" -> 39230848L
+        "jre17-x86-20220225-release.tar.xz" -> 37930912L
+        else -> null
     }
 
     /**

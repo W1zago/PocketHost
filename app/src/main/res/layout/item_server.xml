@@ -49,7 +49,7 @@
                     android:id="@+id/serverName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Server Name"
+                    android:text="@string/server_name"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/on_surface"
@@ -61,7 +61,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="MINECRAFT"
+                    android:text="@string/ui_minecraft_2"
                     android:textSize="10sp"
                     android:textColor="@color/on_surface_variant"
                     android:fontFamily="@font/jetbrains_mono_family" />
@@ -91,7 +91,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Stopped"
+                    android:text="@string/stopped"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/badge_idle_fg"
@@ -119,7 +119,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PORT"
+                    android:text="@string/ui_port"
                     android:textSize="10sp"
                     android:textColor="@color/outline" />
 
@@ -146,7 +146,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="UPTIME"
+                    android:text="@string/ui_uptime"
                     android:textSize="10sp"
                     android:textColor="@color/outline" />
 
@@ -173,7 +173,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="LAST RUN"
+                    android:text="@string/ui_last_run"
                     android:textSize="10sp"
                     android:textColor="@color/outline" />
 
@@ -182,7 +182,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Never"
+                    android:text="@string/ui_never"
                     android:textSize="11sp"
                     android:textColor="@color/on_surface_variant"
                     android:fontFamily="@font/jetbrains_mono_family" />
@@ -210,7 +210,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:minWidth="88dp"
-                    android:text="Start"
+                    android:text="@string/start"
                     android:textSize="13sp"
                     android:drawableStart="@drawable/ic_play_arrow"
                     android:drawablePadding="6dp"
@@ -222,7 +222,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:minWidth="88dp"
-                    android:text="Stop"
+                    android:text="@string/stop"
                     android:textSize="13sp"
                     android:drawableStart="@drawable/ic_stop"
                     android:drawablePadding="6dp"
@@ -234,7 +234,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:minWidth="48dp"
-                    android:text="Restart"
+                    android:text="@string/restart"
                     android:textSize="13sp"
                     android:drawableStart="@drawable/ic_restart"
                     android:drawablePadding="6dp"
@@ -246,7 +246,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:minWidth="48dp"
-                    android:text="Logs"
+                    android:text="@string/ui_logs"
                     android:textSize="13sp"
                     android:drawableStart="@drawable/ic_terminal"
                     android:drawablePadding="6dp"
@@ -258,7 +258,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:minWidth="48dp"
-                    android:text="Files"
+                    android:text="@string/files"
                     android:textSize="13sp"
                     android:drawableStart="@drawable/ic_folder"
                     android:drawablePadding="6dp"

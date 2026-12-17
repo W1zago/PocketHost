@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ cloud backup and device transfer: same rules as
+     backup_rules.xml (server list yes; worlds, JRE, rootfs no). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="servers/" />
+        <exclude domain="file" path="tools/" />
+        <exclude domain="file" path="ubuntu/" />
+        <exclude domain="file" path="crash.log" />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="tools/" />
+        <exclude domain="file" path="ubuntu/" />
+        <exclude domain="file" path="crash.log" />
+    </device-transfer>
+</data-extraction-rules>

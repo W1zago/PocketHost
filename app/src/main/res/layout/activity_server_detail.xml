@@ -81,7 +81,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="Server Name"
+                                    android:text="@string/server_name"
                                     android:textSize="18sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/on_surface"
@@ -112,7 +112,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="6dp"
-                                        android:text="Stopped"
+                                        android:text="@string/stopped"
                                         android:textSize="10sp"
                                         android:textStyle="bold"
                                         android:textColor="@color/badge_idle_fg"
@@ -127,7 +127,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Type"
+                                android:text="@string/ui_type"
                                 android:textSize="12sp"
                                 android:textColor="@color/studio_variant"
                                 android:ellipsize="end"
@@ -186,7 +186,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="UPTIME"
+                                    android:text="@string/ui_uptime"
                                     android:textSize="10sp"
                                     android:textColor="@color/studio_variant"
                                     android:fontFamily="@font/jetbrains_mono_family" />
@@ -238,7 +238,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="DEVICE IP"
+                                    android:text="@string/ui_device_ip"
                                     android:textSize="10sp"
                                     android:textColor="@color/studio_variant"
                                     android:fontFamily="@font/jetbrains_mono_family" />
@@ -272,7 +272,7 @@
                                 android:background="?attr/selectableItemBackgroundBorderless"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:contentDescription="Copy address" />
+                                android:contentDescription="@string/ui_copy_address" />
 
                         </LinearLayout>
 
@@ -304,7 +304,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:minHeight="48dp"
-                            android:text="Console"
+                            android:text="@string/console"
                             android:textSize="11sp"
                             android:textAllCaps="false"
                             android:maxLines="1"
@@ -330,7 +330,7 @@
                             android:layout_weight="1"
                             android:minHeight="48dp"
                             android:layout_marginStart="8dp"
-                            android:text="Files"
+                            android:text="@string/files"
                             android:textSize="11sp"
                             android:textAllCaps="false"
                             android:maxLines="1"
@@ -379,7 +379,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:text="Live Telemetry"
+                            android:text="@string/ui_live_telemetry"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -404,7 +404,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="poll every 2s"
+                                android:text="@string/ui_poll_every_2s"
                                 android:textSize="11sp"
                                 android:textColor="@color/tertiary"
                                 android:fontFamily="@font/jetbrains_mono_family" />
@@ -439,7 +439,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="UPTIME"
+                                    android:text="@string/ui_uptime"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/studio_variant"
@@ -488,7 +488,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="APP HEAP"
+                                    android:text="@string/ui_app_heap"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/studio_variant"
@@ -552,7 +552,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="CPU CORES"
+                                android:text="@string/ui_cpu_cores"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/studio_variant"
@@ -585,7 +585,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="DISK FREE"
+                                android:text="@string/ui_disk_free"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/studio_variant"
@@ -657,7 +657,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:text="Network &amp; Binding"
+                            android:text="@string/ui_network_and_binding"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -665,7 +665,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="IPv4 Local"
+                            android:text="@string/ui_ipv4_local"
                             android:textSize="10sp"
                             android:textColor="@color/secondary"
                             android:fontFamily="@font/jetbrains_mono_family"
@@ -695,7 +695,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="LOCAL GATEWAY IP &amp; PORT"
+                                android:text="@string/ui_local_gateway_ip_and_port"
                                 android:textSize="10sp"
                                 android:textColor="@color/studio_variant"
                                 android:fontFamily="@font/jetbrains_mono_family" />
@@ -723,7 +723,7 @@
                             android:layout_height="wrap_content"
                             android:minHeight="48dp"
                             android:layout_marginStart="8dp"
-                            android:text="Copy"
+                            android:text="@string/ui_copy"
                             android:textSize="12sp"
                             android:fontFamily="@font/jetbrains_mono_family"
                             app:cornerRadius="8dp"
@@ -755,7 +755,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Bound Socket"
+                            android:text="@string/ui_bound_socket"
                             android:textSize="12sp"
                             android:textColor="@color/studio_variant"
                             android:fontFamily="@font/jetbrains_mono_family" />
@@ -809,7 +809,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:text="Shared Config"
+                            android:text="@string/ui_shared_config"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -852,7 +852,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Ubuntu 22.04 (proot)"
+                        android:text="@string/ui_ubuntu_22_04_proot"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -862,7 +862,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Checking…"
+                        android:text="@string/ui_checking"
                         android:textSize="12sp"
                         android:textColor="@color/on_surface_variant"
                         android:fontFamily="@font/jetbrains_mono_family" />
@@ -872,7 +872,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Download Ubuntu (~30MB)"
+                        android:text="@string/ui_download_ubuntu_30mb"
                         android:textSize="13sp"
                         style="@style/PocketHost.Button.Tonal" />
 
@@ -880,7 +880,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Full user-space Ubuntu with apt. Without it the server runs the built-in shell. Start also downloads automatically. Essential packages (python3, nodejs, git...) install in background on first start."
+                        android:text="@string/ui_full_user_space_ubuntu_with_apt_without_"
                         android:textSize="11sp"
                         android:textColor="@color/on_surface_variant" />
 
@@ -1060,7 +1060,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
-                        android:text="Delete Server"
+                        android:text="@string/ui_delete_server"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/error" />
@@ -1068,7 +1068,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Requires confirmation"
+                        android:text="@string/ui_requires_confirmation"
                         android:textSize="10sp"
                         android:textColor="@color/error"
                         android:fontFamily="@font/jetbrains_mono_family"

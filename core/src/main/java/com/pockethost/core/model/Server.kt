@@ -60,8 +60,19 @@ data class ServerConfig(
     // Minecraft EULA: true only after the owner ticked "I agree" (create
     // screen or start dialog). null on servers saved before this field -
     // those start only when their eula.txt already says eula=true.
-    val eulaAccepted: Boolean? = null
+    val eulaAccepted: Boolean? = null,
+    // Schedule (null/0 = off). Applied while the server runs.
+    val autoBackupHours: Int? = null,
+    val autoRestartHours: Int? = null,
+    // Start again after an unexpected stop (max 3 times in 10 minutes).
+    val restartOnCrash: Boolean? = null,
+    // Notification when the server stops without Stop being pressed. null -> on.
+    val crashAlerts: Boolean? = null,
+    // How many backups to keep. null -> 5.
+    val backupsToKeep: Int? = null
 ) {
+    val effectiveCrashAlerts: Boolean get() = crashAlerts ?: true
+    val effectiveBackupsToKeep: Int get() = (backupsToKeep ?: 5).coerceIn(1, 50)
     val effectiveOnlineMode: Boolean get() = onlineMode ?: true
     val effectiveViewDistance: Int get() = (viewDistance ?: 10).coerceIn(2, 32)
 }

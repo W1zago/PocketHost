@@ -36,7 +36,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="PRoot • on-device servers"
+                android:text="@string/ui_proot_on_device_servers"
                 android:textSize="12sp"
                 android:textColor="@color/on_surface_variant" />
 
@@ -63,7 +63,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="0/0 Alive"
+                    android:text="@string/ui_0_0_alive"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="@color/badge_idle_fg"
@@ -87,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:background="@drawable/bg_search"
-                android:hint="Filter by name, port, or type…"
+                android:hint="@string/ui_filter_by_name_port_or_type"
                 android:textColor="@color/on_surface"
                 android:textColorHint="@color/outline"
                 android:textSize="14sp"
@@ -112,7 +112,7 @@
                 android:layout_height="48dp"
                 android:layout_gravity="end|center_vertical"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Clear filter search"
+                android:contentDescription="@string/ui_clear_filter_search"
                 android:src="@drawable/ic_close"
                 app:tint="@color/outline"
                 android:visibility="gone" />
@@ -149,7 +149,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="All"
+                        android:text="@string/ui_all"
                         android:tag="ALL"
                         style="@style/PocketHost.Chip.Filter" />
 
@@ -157,7 +157,7 @@
                         android:id="@+id/chipRunning"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Running"
+                        android:text="@string/running"
                         android:tag="RUNNING"
                         style="@style/PocketHost.Chip.Filter" />
 
@@ -165,7 +165,7 @@
                         android:id="@+id/chipStopped"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Stopped"
+                        android:text="@string/stopped"
                         android:tag="STOPPED"
                         style="@style/PocketHost.Chip.Filter" />
 
@@ -173,7 +173,7 @@
                         android:id="@+id/chipMinecraft"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Minecraft"
+                        android:text="@string/ui_minecraft"
                         android:tag="MINECRAFT"
                         style="@style/PocketHost.Chip.Filter" />
 
@@ -181,7 +181,7 @@
                         android:id="@+id/chipUbuntu"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ubuntu"
+                        android:text="@string/ui_ubuntu"
                         android:tag="UBUNTU_SERVER"
                         style="@style/PocketHost.Chip.Filter" />
 
@@ -204,7 +204,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="INSTANCES"
+                    android:text="@string/ui_instances"
                     android:textSize="11sp"
                     android:textColor="@color/on_surface_variant"
                     android:fontFamily="@font/jetbrains_mono_family" />
@@ -228,7 +228,7 @@
                         android:paddingEnd="8dp"
                         android:singleLine="true"
                         android:ellipsize="end"
-                        android:text="By Status"
+                        android:text="@string/ui_by_status"
                         android:textSize="12sp"
                         android:textColor="@color/secondary"
                         android:fontFamily="@font/jetbrains_mono_family"
@@ -284,7 +284,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="No servers yet in this group?"
+                    android:text="@string/ui_no_servers_yet_in_this_group"
                     android:textAlignment="center"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -294,7 +294,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Tap + to create one, or link your existing directories."
+                    android:text="@string/ui_tap_to_create_one_or_link_your_existing_"
                     android:textAlignment="center"
                     android:textSize="12sp"
                     android:textColor="@color/on_surface_variant" />
@@ -305,7 +305,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:minHeight="48dp"
-                    android:text="Already have a server? Scan device"
+                    android:text="@string/ui_already_have_a_server_scan_device"
                     android:textSize="12sp"
                     android:textColor="@color/secondary"
                     app:icon="@drawable/ic_folder_open"
@@ -324,7 +324,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Create Server"
+        android:contentDescription="@string/ui_create_server"
         app:backgroundTint="@color/primary"
         app:tint="@color/on_primary"
         app:maxImageSize="28dp"
@@ -336,7 +336,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
         android:layout_margin="16dp"
-        android:text="Scan device"
+        android:text="@string/ui_scan_device"
         android:textSize="12sp"
         app:backgroundTint="@color/surface_high"
         app:icon="@drawable/ic_battery"

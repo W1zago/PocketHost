@@ -52,7 +52,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="HOST DIAGNOSTIC CHECK"
+                            android:text="@string/ui_host_diagnostic_check"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface_variant"
@@ -62,7 +62,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="System Health"
+                            android:text="@string/ui_system_health"
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -71,7 +71,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="PRoot Linux &amp; Android Environment"
+                            android:text="@string/ui_proot_linux_and_android_environment"
                             android:textSize="12sp"
                             android:textColor="@color/on_surface_variant" />
 
@@ -81,7 +81,7 @@
                         android:id="@+id/diagnosticsChip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="DIAGNOSTICS"
+                        android:text="@string/ui_diagnostics"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/secondary"
@@ -106,7 +106,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="SYSTEM HEALTH"
+                        android:text="@string/ui_system_health_2"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface_variant"
@@ -117,7 +117,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Checking…"
+                        android:text="@string/ui_checking"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -177,7 +177,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pre-Flight Bottlenecks Detected"
+                            android:text="@string/ui_pre_flight_bottlenecks_detected"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -186,7 +186,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Resolve system dependencies and permissions to ensure background server stability."
+                            android:text="@string/ui_resolve_system_dependencies_and_permissi"
                             android:textSize="12sp"
                             android:textColor="@color/on_surface_variant" />
 
@@ -206,7 +206,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="INSPECTION CHECKLIST (8 COMPONENTS)"
+                        android:text="@string/ui_inspection_checklist_8_components"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface_variant"
@@ -234,7 +234,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Note: SAF folders and RUN_COMMAND are no longer used. Old SAF servers start in migration mode in the internal folder."
+                    android:text="@string/ui_note_saf_folders_and_run_command_are_no_"
                     android:textSize="11sp"
                     android:textColor="@color/on_surface_variant" />
 
@@ -251,7 +251,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="APP VERSION (OPTIONAL)"
+                        android:text="@string/ui_app_version_optional"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface_variant"
@@ -262,7 +262,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Checking…"
+                        android:text="@string/ui_checking"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -296,7 +296,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:minHeight="48dp"
-                            android:text="Check for updates"
+                            android:text="@string/ui_check_for_updates"
                             android:textSize="12sp"
                             android:maxLines="2"
                             style="@style/PocketHost.Button.Tonal" />
@@ -308,7 +308,7 @@
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
                             android:minHeight="48dp"
-                            android:text="Install"
+                            android:text="@string/ui_install"
                             android:textSize="12sp"
                             android:maxLines="1"
                             android:visibility="gone"
@@ -336,7 +336,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:minHeight="48dp"
-                android:text="Scan again"
+                android:text="@string/ui_scan_again"
                 android:textSize="13sp"
                 app:icon="@drawable/ic_refresh"
                 app:iconTint="@color/on_surface"
@@ -349,7 +349,7 @@
                 android:layout_weight="2"
                 android:layout_marginStart="8dp"
                 android:minHeight="48dp"
-                android:text="Grant permissions"
+                android:text="@string/ui_grant_permissions"
                 android:textSize="13sp"
                 app:icon="@drawable/ic_shield"
                 style="@style/PocketHost.Button.Start" />

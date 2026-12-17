@@ -391,7 +391,7 @@ object PocketJvm {
             val have = readJreMajor(runtimeHome)
             if (have != null && have < need) {
                 log("ERROR: Minecraft $minecraftVersion needs Java $need+, but bundled JRE is Java $have.")
-                log("Options: pick server 1.20.4 or lower, or drop JRE $need manually into tools/jre21/ via Files.")
+                log("Press Start again to retry the automatic Java $need download, or drop a JRE $need into tools/jre21/ via Files.")
                 throw DefinitiveFailureException("java $have < $need")
             }
         }

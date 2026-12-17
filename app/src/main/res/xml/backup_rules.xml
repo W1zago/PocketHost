@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6-11 Auto Backup. Only the small server list (DataStore) and
+     preferences go to the cloud: servers/worlds, the JRE, the Ubuntu rootfs
+     and caches are hundreds of MB, and Auto Backup skips the WHOLE app once
+     it is over 25 MB. Worlds are backed up in-app (Back up now). -->
+<full-backup-content>
+    <exclude domain="file" path="servers/" />
+    <exclude domain="file" path="tools/" />
+    <exclude domain="file" path="ubuntu/" />
+    <exclude domain="file" path="crash.log" />
+    <exclude domain="external" path="." />
+</full-backup-content>

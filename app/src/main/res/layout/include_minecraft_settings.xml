@@ -21,7 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="32dp"
-            android:text="Allow cracked players"
+            android:text="@string/ui_allow_cracked_players"
             android:textSize="13sp"
             android:textStyle="bold"
             android:textColor="@color/on_surface"
@@ -47,7 +47,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="View distance"
+                android:text="@string/ui_view_distance"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/on_surface" />
@@ -61,7 +61,7 @@
                 android:paddingEnd="8dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
-                android:text="10 chunks"
+                android:text="@string/ui_10_chunks"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/secondary"
@@ -93,7 +93,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2 chunks (fast)"
+                android:text="@string/ui_2_chunks_fast"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"
                 android:fontFamily="@font/jetbrains_mono_family" />
@@ -102,7 +102,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="16 default"
+                android:text="@string/ui_16_default"
                 android:textAlignment="center"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"
@@ -111,7 +111,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="32 chunks (extreme)"
+                android:text="@string/ui_32_chunks_extreme"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"
                 android:fontFamily="@font/jetbrains_mono_family" />
@@ -125,7 +125,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="On a stopped server applies immediately, on a running one — after restart."
+        android:text="@string/ui_on_a_stopped_server_applies_immediately_"
         android:textSize="11sp"
         android:textColor="@color/on_surface_variant" />
 

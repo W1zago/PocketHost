@@ -93,6 +93,7 @@ object EmbeddedProcessManager {
         envExtra: Map<String, String> = emptyMap(),
         shellFallback: String? = null
     ): Boolean {
+        stopRequestedAt.remove(serverId)
         synchronized(lock) {
             if (running.containsKey(serverId)) {
                 Log.w(TAG, "already running $serverId")
@@ -413,7 +414,27 @@ object EmbeddedProcessManager {
         } catch (_: Exception) { false }
     }
 
+    // Console stop commands typed by the user: such an exit is not a crash
+    // (no alert, no auto-restart). Cleared on the next start().
+    private val stopRequestedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val STOP_COMMANDS = setOf("stop", "end", "exit", "logout", "/stop")
+
+    /** True when a stop/exit was typed (or Stop pressed) for [serverId] in the last [withinMs]. */
+    fun wasStopRequested(serverId: String, withinMs: Long = 10 * 60_000L): Boolean {
+        val at = stopRequestedAt[serverId] ?: return false
+        return System.currentTimeMillis() - at <= withinMs
+    }
+
+    fun markStopRequested(serverId: String) {
+        stopRequestedAt[serverId] = System.currentTimeMillis()
+    }
+
+    fun clearStopRequested(serverId: String) {
+        stopRequestedAt.remove(serverId)
+    }
+
     fun sendInput(serverId: String, data: String): Boolean {
+        if (data.trim().lowercase() in STOP_COMMANDS) markStopRequested(serverId)
         // In-process server reads System.in of the JVM, not the process pipe
         if (InProcessServer.isRunning(serverId)) {
             return InProcessServer.sendInput(serverId, data)
@@ -433,6 +454,8 @@ object EmbeddedProcessManager {
 
     /** Send raw bytes without appending \n (for Ctrl/C, Esc sequences) */
     fun sendRaw(serverId: String, bytes: ByteArray): Boolean {
+        // Ctrl+C / Ctrl+D close the shell on purpose: not a crash.
+        if (bytes.size == 1 && (bytes[0] == 3.toByte() || bytes[0] == 4.toByte())) markStopRequested(serverId)
         if (InProcessServer.isRunning(serverId)) {
             return InProcessServer.sendRaw(serverId, bytes)
         }
@@ -509,7 +532,9 @@ object EmbeddedProcessManager {
         try {
             workDir.mkdirs()
             appendLog(File(workDir, "server.log"), text)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("EmbeddedProcessManager", "server.log write failed in $workDir", e)
+        }
     }
 
     /**

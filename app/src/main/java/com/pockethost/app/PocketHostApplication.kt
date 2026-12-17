@@ -11,6 +11,8 @@ class PocketHostApplication : Application() {
     companion object {
         const val NOTIFICATION_CHANNEL_ID = "PocketHost_channel"
         const val NOTIFICATION_CHANNEL_NAME = "PocketHost Service"
+        /** Crash / unexpected-stop alerts (audible, unlike the service channel). */
+        const val ALERTS_CHANNEL_ID = "PocketHost_alerts"
         lateinit var instance: PocketHostApplication
             private set
         lateinit var serverRepository: ServerRepository
@@ -86,6 +88,11 @@ class PocketHostApplication : Application() {
 
             val notificationManager = getSystemService(NotificationManager::class.java)
             notificationManager.createNotificationChannel(channel)
+            notificationManager.createNotificationChannel(
+                NotificationChannel(ALERTS_CHANNEL_ID, "Server alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "A server stopped unexpectedly or was restarted"
+                }
+            )
         }
     }
 }

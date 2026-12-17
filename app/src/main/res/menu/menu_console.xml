@@ -3,19 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_copy"
-        android:title="Copy"
+        android:title="@string/ui_copy"
         android:icon="@drawable/ic_content_copy"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_select_all"
-        android:title="Select all"
+        android:title="@string/ui_select_all"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_clear"
-        android:title="Clear"
+        android:title="@string/ui_clear"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_share"
-        android:title="Share log"
+        android:title="@string/ui_share_log"
         app:showAsAction="never" />
 </menu>

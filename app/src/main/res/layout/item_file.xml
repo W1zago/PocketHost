@@ -33,7 +33,7 @@
             android:id="@+id/fileName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="File Name"
+            android:text="@string/ui_file_name"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/on_surface"
@@ -60,7 +60,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Size"
+                android:text="@string/ui_size"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"
                 android:fontFamily="@font/jetbrains_mono_family" />
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="end"
-                android:text="Date"
+                android:text="@string/ui_date"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"
                 android:fontFamily="@font/jetbrains_mono_family" />

@@ -12,7 +12,6 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -26,6 +25,8 @@
     <application
         android:name=".PocketHostApplication"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -68,30 +69,24 @@
             android:windowSoftInputMode="adjustNothing" />
 
         <activity
-            android:name=".termux.TermuxHardGateActivity"
-            android:exported="false"
-            android:noHistory="true"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.PocketHost" />
-
-        <activity
             android:name=".termux.DeviceScanActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity"
             android:theme="@style/Theme.PocketHost" />
 
+        <!-- specialUse, not dataSync: a game/Linux server runs for hours,
+             and Android 15+ stops dataSync services after ~6 h a day
+             (targetSdk 35+). The subtype explains the use to the system
+             and to Play review. -->
         <service
             android:name=".service.ServerService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
-
-        <!-- Legacy Termux callback, kept for compatibility with old installs.
-             Does not require RUN_COMMAND, not used by the built-in terminal. -->
-        <service
-            android:name=".termux.TermuxResultsService"
-            android:enabled="true"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Hosts a user-started game or Linux server (Minecraft, Ubuntu shell) that must keep running while the app is in the background." />
+        </service>
 
         <!-- PackageInstaller commit result (optional in-app update). -->
         <receiver

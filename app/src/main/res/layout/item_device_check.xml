@@ -45,7 +45,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Check"
+                    android:text="@string/ui_check"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:textColor="@color/on_surface"
@@ -57,7 +57,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="OK"
+                    android:text="@string/ui_ok"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/tertiary"
@@ -79,7 +79,7 @@
             android:layout_marginStart="8dp"
             android:minHeight="48dp"
             android:minWidth="48dp"
-            android:text="OK"
+            android:text="@string/ui_ok"
             android:textSize="12sp"
             style="@style/PocketHost.Button.Tonal" />
 

@@ -31,7 +31,7 @@
                 android:layout_height="48dp"
                 android:padding="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
+                android:contentDescription="@string/ui_back"
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/outline" />
 
@@ -71,7 +71,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:text="Stopped"
+                            android:text="@string/stopped"
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:textColor="@color/badge_idle_fg"
@@ -102,7 +102,7 @@
                 android:layout_height="32dp"
                 android:padding="8dp"
                 android:background="@drawable/bg_icon_btn"
-                android:contentDescription="Copy log"
+                android:contentDescription="@string/ui_copy_log"
                 android:src="@drawable/ic_content_copy"
                 app:tint="@color/on_surface_variant" />
 
@@ -113,7 +113,7 @@
                 android:layout_marginStart="12dp"
                 android:padding="8dp"
                 android:background="@drawable/bg_icon_btn"
-                android:contentDescription="Share log"
+                android:contentDescription="@string/ui_share_log"
                 android:src="@drawable/ic_share"
                 app:tint="@color/on_surface_variant" />
 
@@ -124,7 +124,7 @@
                 android:layout_marginStart="12dp"
                 android:padding="8dp"
                 android:background="@drawable/bg_icon_btn"
-                android:contentDescription="Clear console"
+                android:contentDescription="@string/ui_clear_console"
                 android:src="@drawable/ic_delete"
                 app:tint="@color/on_surface_variant" />
 
@@ -135,7 +135,7 @@
                 android:layout_marginStart="4dp"
                 android:padding="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="More actions"
+                android:contentDescription="@string/ui_more_actions"
                 android:src="@drawable/ic_more_vert"
                 app:tint="@color/on_surface_variant" />
 
@@ -243,7 +243,7 @@
                         android:id="@+id/btnToTop"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:text="↑ Top"
+                        android:text="@string/ui_top"
                         android:textSize="12sp"
                         style="@style/PocketHost.Button.Tonal" />
 
@@ -252,7 +252,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:layout_marginStart="8dp"
-                        android:text="↓ Bottom"
+                        android:text="@string/ui_bottom"
                         android:textSize="12sp"
                         style="@style/PocketHost.Button.Start" />
 
@@ -306,7 +306,7 @@
                 android:fontFamily="@font/jetbrains_mono_family"
                 android:textColor="@color/on_surface"
                 android:textColorHint="@color/outline"
-                android:hint="Type command…"
+                android:hint="@string/ui_type_command"
                 android:textSize="11sp"
                 android:lineSpacingExtra="3dp"
                 android:cursorVisible="true"

@@ -61,7 +61,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="New Server"
+                            android:text="@string/ui_new_server"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/on_surface" />
@@ -69,7 +69,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="PocketHost Core • PRoot containerized"
+                            android:text="@string/ui_pockethost_core_proot_containerized"
                             android:textSize="11sp"
                             android:textColor="@color/on_surface_variant" />
 
@@ -89,7 +89,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Target Runtime"
+                        android:text="@string/ui_target_runtime"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -152,7 +152,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Minecraft"
+                                    android:text="@string/ui_minecraft"
                                     android:textSize="15sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/on_surface" />
@@ -160,7 +160,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Paper / Purpur / Fabric"
+                                    android:text="@string/ui_paper_purpur_fabric"
                                     android:textSize="11sp"
                                     android:textColor="@color/on_surface_variant" />
 
@@ -182,7 +182,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Game server with mobile-tuned flags. Java is provisioned automatically."
+                            android:text="@string/ui_game_server_with_mobile_tuned_flags_java"
                             android:textSize="12sp"
                             android:textColor="@color/on_surface_variant" />
 
@@ -233,7 +233,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Linux Server"
+                                    android:text="@string/ui_linux_server"
                                     android:textSize="15sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/on_surface" />
@@ -241,7 +241,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Ubuntu 22.04 • rootless sandbox"
+                                    android:text="@string/ui_ubuntu_22_04_rootless_sandbox"
                                     android:textSize="11sp"
                                     android:textColor="@color/on_surface_variant" />
 
@@ -263,7 +263,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Interactive shell with package manager and full toolchain."
+                            android:text="@string/ui_interactive_shell_with_package_manager_a"
                             android:textSize="12sp"
                             android:textColor="@color/on_surface_variant" />
 
@@ -283,7 +283,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Basic Configuration"
+                        android:text="@string/ui_basic_configuration"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -292,7 +292,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Server Identifier">
+                        android:hint="@string/ui_server_identifier">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etServerName"
@@ -307,7 +307,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Assigned Listen Port"
+                        android:text="@string/ui_assigned_listen_port"
                         android:textSize="11sp"
                         android:textColor="@color/on_surface_variant"
                         android:fontFamily="@font/jetbrains_mono_family" />
@@ -323,7 +323,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="2"
-                            android:hint="Port">
+                            android:hint="@string/port">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etPort"
@@ -341,7 +341,7 @@
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
                             android:layout_gravity="center_vertical"
-                            android:text="Verify"
+                            android:text="@string/ui_verify"
                             android:textSize="12sp"
                             style="@style/PocketHost.Button.Tonal" />
 
@@ -351,7 +351,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Working Directory">
+                        android:hint="@string/ui_working_directory">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etWorkingDir"
@@ -368,14 +368,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Browse Directory"
+                        android:text="@string/ui_browse_directory"
                         style="@style/PocketHost.Button.Tonal" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Start Command">
+                        android:hint="@string/ui_start_command">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etStartCommand"
@@ -401,7 +401,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Resource Quotas"
+                        android:text="@string/ui_resource_quotas"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:textColor="@color/on_surface" />
@@ -411,7 +411,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Host memory"
+                        android:text="@string/ui_host_memory"
                         android:textSize="11sp"
                         android:textColor="@color/on_surface_variant" />
 
@@ -433,7 +433,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Max RAM Limit"
+                                android:text="@string/ui_max_ram_limit"
                                 android:textSize="13sp"
                                 android:textColor="@color/on_surface" />
 
@@ -494,7 +494,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Minecraft Version"
+                        android:hint="@string/ui_minecraft_version"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                         <AutoCompleteTextView
@@ -509,7 +509,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Server Loader"
+                        android:hint="@string/ui_server_loader"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                         <AutoCompleteTextView
@@ -530,7 +530,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="Max Memory (MB)">
+                            android:hint="@string/ui_max_memory_mb">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMaxMemory"
@@ -546,7 +546,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:hint="Min Memory (MB)">
+                            android:hint="@string/ui_min_memory_mb">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMinMemory"
@@ -564,7 +564,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Use Maximum Resources"
+                        android:text="@string/ui_use_maximum_resources"
                         style="@style/PocketHost.Button.Tonal" />
 
                     <!-- Shared component: same Allow cracked + View distance as Server Detail -->
@@ -624,7 +624,7 @@
                         android:layout_width="0dp"
                         android:layout_height="48dp"
                         android:layout_weight="1"
-                        android:text="Cancel"
+                        android:text="@string/ui_cancel"
                         style="@style/PocketHost.Button.Tonal" />
 
                     <com.google.android.material.button.MaterialButton

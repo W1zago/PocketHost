@@ -171,8 +171,8 @@ class CreateServerActivity : AppCompatActivity() {
 
     private fun setupMinecraftSettings() {
         val versions = listOf(
-            "1.21.4 (needs JRE 21)", "1.21.3 (needs JRE 21)", "1.21.1 (needs JRE 21)", "1.21 (needs JRE 21)",
-            "1.20.6 (needs JRE 21)", "1.20.4", "1.20.2", "1.20.1", "1.20",
+            "1.21.4 (Java 21, auto)", "1.21.3 (Java 21, auto)", "1.21.1 (Java 21, auto)", "1.21 (Java 21, auto)",
+            "1.20.6 (Java 21, auto)", "1.20.4", "1.20.2", "1.20.1", "1.20",
             "1.19.4", "1.19.3", "1.19.2", "1.19",
             "1.18.2", "1.18.1", "1.18",
             "1.17.1", "1.17",
@@ -180,10 +180,9 @@ class CreateServerActivity : AppCompatActivity() {
         )
         val verAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, versions)
         binding.spinnerMinecraftVersion.setAdapter(verAdapter)
-        // Default 1.20.4: bundled JRE17 runs only Minecraft <=1.20.4
-        // (1.20.5+ needs Java 21 - manual import into tools/jre21/).
-        // Versions needing JRE21 stay selectable but are labelled,
-        // and create-time warns when JRE21 is missing.
+        // Default 1.20.4: runs on the bundled JRE 17 (no extra download).
+        // 1.20.5+ needs Java 21, fetched automatically on first Start
+        // (EmbeddedBootstrap.ensureJre21) - labelled in the list.
         binding.spinnerMinecraftVersion.setText("1.20.4", false)
 
         val loaders = MinecraftLoader.entries.map { it.name }
@@ -633,16 +632,7 @@ class CreateServerActivity : AppCompatActivity() {
                 return
             }
             if (needsJava21(version)) {
-                AlertDialog.Builder(this)
-                    .setTitle("Needs Java 21")
-                    .setMessage("Minecraft $version needs Java 21+, but the bundled JRE is Java 17.\n\nOptions:\n- Pick 1.20.4 (runs on bundled JRE 17)\n- Or import JRE 21 manually into tools/jre21/ via Files, then Start.\n\nCreate $version anyway?")
-                    .setPositiveButton("Create anyway") { _, _ -> proceedCreateMinecraft(name, port) }
-                    .setNegativeButton("Pick 1.20.4") { d, _ ->
-                        d.dismiss()
-                        try { binding.spinnerMinecraftVersion.setText("1.20.4", false) } catch (_: Exception) {}
-                    }
-                    .show()
-                return
+                android.widget.Toast.makeText(this, "Minecraft $version uses Java 21 - downloaded automatically on first Start (~29 MB)", android.widget.Toast.LENGTH_LONG).show()
             }
             proceedCreateMinecraft(name, port)
         } else {

@@ -20,6 +20,7 @@ import com.pockethost.app.ui.MainActivity
 import com.pockethost.app.util.ServerProperties
 import com.pockethost.core.model.ServerStatus
 import com.pockethost.core.model.ServerType
+import com.pockethost.core.schedule.ServerSchedule
 import com.pockethost.core.util.NetworkUtils
 import com.pockethost.plugins.minecraft.MinecraftServerManager
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,15 @@ class ServerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(NOTIFICATION_ID, createNotification())
+        // Explicit type on Android 14+ (matches the manifest specialUse).
+        androidx.core.app.ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            createNotification(),
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else 0
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -91,6 +100,7 @@ class ServerService : Service() {
     }
 
     private fun startServer(serverId: String) {
+        EmbeddedProcessManager.clearStopRequested(serverId)
         serviceScope.launch {
             // 1. Fast phase under lock: checks + slot reserve, no network I/O.
             val reservedWorkDir: File? = startMutex.withLock {
@@ -261,7 +271,10 @@ class ServerService : Service() {
                 server.config.effectiveViewDistance,
                 server.name
             )
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w("ServerService", "eula/server.properties prep failed", e)
+            log(serverId, "WARNING: could not update eula.txt/server.properties: ${e.message}")
+        }
 
         // The server would stop itself with "You need to agree to the EULA";
         // refuse up front, before a 50-100 MB download, with a clear reason.
@@ -303,7 +316,7 @@ class ServerService : Service() {
         val version = rawVersion.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.20.4" }
         val loader = server.config.minecraftLoader
         if (EmbeddedJava.minJavaForMinecraft(version) > 17) {
-            log(serverId, "WARNING: $version needs Java 21+, but bundled JRE is Java 17. Start will fail anyway; 1.20.4 recommended (or import JRE 21 manually into tools/jre21/ via Files).")
+            log(serverId, "NOTE: $version needs Java 21 - it is downloaded automatically on first start (~29 MB).")
         }
         // Busy port: when it is OUR live server - no-op, otherwise ERROR.
         // Without this a second Start launched another Paper over a locked
@@ -704,6 +717,7 @@ class ServerService : Service() {
     }
 
     private fun stopServer(serverId: String) {
+        EmbeddedProcessManager.markStopRequested(serverId)
         serviceScope.launch {
             // Polite stop via stdin + waiting OUTSIDE the lock to avoid blocking start().
             // In-process server needs more time (world save + System.exit
@@ -888,6 +902,10 @@ class ServerService : Service() {
         serviceScope.launch {
             var emptyCount = 0
             var ticks = 0
+            // Schedule clocks start with this boot.
+            val bootAt = System.currentTimeMillis()
+            var lastBackupAt = bootAt
+            val backupRunning = java.util.concurrent.atomic.AtomicBoolean(false)
             while (true) {
                 delay(5000)
                 try {
@@ -903,13 +921,117 @@ class ServerService : Service() {
                         if (emptyCount >= 2) {
                             log(serverId, "Process finished")
                             repository.updateServerStatus(serverId, ServerStatus.STOPPED)
+                            onUnexpectedStop(server)
                             break
                         }
-                    } else {
-                        emptyCount = 0
+                        continue
+                    }
+                    emptyCount = 0
+                    val now = System.currentTimeMillis()
+                    val cfg = server.config
+                    if (!backupRunning.get() && ServerSchedule.isDue(lastBackupAt, cfg.autoBackupHours, now)) {
+                        backupRunning.set(true)
+                        lastBackupAt = now
+                        serviceScope.launch {
+                            try {
+                                com.pockethost.app.util.BackupRunner.backupNow(this@ServerService, server, cfg.effectiveBackupsToKeep)
+                            } catch (e: Exception) {
+                                log(serverId, "Scheduled backup failed: ${e.message}")
+                            } finally {
+                                backupRunning.set(false)
+                            }
+                        }
+                    }
+                    if (ServerSchedule.isDue(bootAt, cfg.autoRestartHours, now)) {
+                        log(serverId, "Scheduled restart (every ${cfg.autoRestartHours} h)")
+                        scheduledRestart(server)
+                        break
                     }
                 } catch (_: Exception) {}
             }
+        }
+    }
+
+    private val crashLimiters = ConcurrentHashMap<String, ServerSchedule.CrashRestartLimiter>()
+
+    /**
+     * The process ended while the server was RUNNING. When nobody pressed Stop
+     * or typed stop/exit, that is a crash: notify and, if enabled, start again.
+     */
+    private fun onUnexpectedStop(server: com.pockethost.core.model.Server) {
+        if (EmbeddedProcessManager.wasStopRequested(server.id)) return
+        val cfg = server.config
+        val restart = cfg.restartOnCrash == true &&
+            crashLimiters.getOrPut(server.id) { ServerSchedule.CrashRestartLimiter() }
+                .tryAcquire(System.currentTimeMillis())
+        if (cfg.restartOnCrash == true && !restart) {
+            log(server.id, "Crashed 3 times in 10 minutes - automatic restart paused. Check the log above.")
+        }
+        if (cfg.effectiveCrashAlerts) {
+            notifyAlert(
+                server,
+                if (restart) "${server.name} crashed - restarting" else "${server.name} stopped unexpectedly",
+                if (restart) "Automatic restart after a crash. See the console for the cause."
+                else "Open the console to see what happened."
+            )
+        }
+        if (restart) {
+            log(server.id, "Restarting after crash...")
+            serviceScope.launch {
+                delay(5000)
+                startServer(server.id)
+            }
+        }
+    }
+
+    /** Warns players (Minecraft), stops, waits for STOPPED, starts again. */
+    private fun scheduledRestart(server: com.pockethost.core.model.Server) {
+        serviceScope.launch {
+            if (server.type == ServerType.MINECRAFT) {
+                EmbeddedProcessManager.sendInput(server.id, "say Scheduled restart in 60 seconds")
+                delay(50_000)
+                EmbeddedProcessManager.sendInput(server.id, "say Restarting in 10 seconds")
+                delay(10_000)
+            }
+            stopServer(server.id)
+            var waited = 0
+            while (waited < 120_000) {
+                delay(2000)
+                waited += 2000
+                val st = try { repository.getServer(server.id).first()?.status } catch (_: Exception) { null }
+                if ((st == ServerStatus.STOPPED || st == ServerStatus.ERROR) && !EmbeddedProcessManager.isRunning(server.id)) {
+                    delay(2000)
+                    startServer(server.id)
+                    return@launch
+                }
+            }
+            log(server.id, "Scheduled restart: server did not stop within 2 minutes - not started again.")
+        }
+    }
+
+    private fun notifyAlert(server: com.pockethost.core.model.Server, title: String, text: String) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) return
+            val open = Intent(this, com.pockethost.app.ui.ServerDetailActivity::class.java)
+                .putExtra("server_id", server.id)
+            val pi = PendingIntent.getActivity(
+                this, server.id.hashCode(), open,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val n = NotificationCompat.Builder(this, PocketHostApplication.ALERTS_CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.stat_notify_error)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            androidx.core.app.NotificationManagerCompat.from(this)
+                .notify(2000 + (server.id.hashCode() and 0xFFFF), n)
+        } catch (e: Exception) {
+            Log.w("ServerService", "alert failed", e)
         }
     }
 

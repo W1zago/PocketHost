@@ -64,6 +64,17 @@ object EmbeddedBootstrap {
         log: (String) -> Unit = {}
     ): String? =
         withContext(Dispatchers.IO) {
+            // Minecraft 1.20.5+ needs Java 21: fetch it once (~29 MB) before lookup.
+            try {
+                if (minecraftVersion != null && EmbeddedJava.minJavaForMinecraft(minecraftVersion) > 17 &&
+                    !EmbeddedJava.bundledJava21Binary(context).exists()
+                ) {
+                    ensureJre21(context, log)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "JRE 21 auto-install failed", e)
+                log("JRE 21 auto-install failed: ${e.message}")
+            }
             val existing = EmbeddedJava.findJavaForVersion(context, minecraftVersion)
             if (existing != null) {
                 val ver = EmbeddedJava.javaVersion(existing) ?: "?"
@@ -78,7 +89,7 @@ object EmbeddedBootstrap {
                             val home = EmbeddedJava.runtimeHomeFor(existing)
                             val have = if (home != null) com.pockethost.app.jvm.PocketJvm.readJreMajor(home) else null
                             if (have != null && have < need) {
-                                log("Java 21 not found (only Java $have). Drop JRE21 manually via Files into tools/jre21/ (so tools/jre21/bin/java appears) and press Start again. No stable JRE21 auto-download - Pojav release archived.")
+                                log("Java 21 not found (only Java $have) - the auto-download above failed. Press Start to retry, or drop a JRE 21 into tools/jre21/ via Files (so tools/jre21/bin/java appears).")
                             } else {
                                 warnIfJavaTooOld(existing, minecraftVersion, log)
                             }
@@ -114,9 +125,69 @@ object EmbeddedBootstrap {
         if (have != null && have < need) {
             log("WARNING: Minecraft $minecraftVersion needs Java $need+, but Java $have was found.")
             log("Bundled JRE17 runs only Minecraft <=1.20.4.")
-            log("Options: pick 1.20.4 (VANILLA/PAPER), or import JRE21 manually into tools/jre21/ via Files.")
+            log("Java 21 downloads automatically on Start; if that keeps failing, import a JRE 21 into tools/jre21/ via Files.")
         }
     }
+
+    /**
+     * Downloads and installs the pinned JRE 21 into tools/jre21 (resumable,
+     * SHA-256 checked). True when tools/jre21/bin/java exists afterwards.
+     */
+    suspend fun ensureJre21(context: Context, log: (String) -> Unit): Boolean =
+        withContext(Dispatchers.IO) {
+            if (EmbeddedJava.bundledJava21Binary(context).exists()) return@withContext true
+            val asset = EmbeddedJava.jre21Asset()
+            if (asset == null) {
+                log("No JRE 21 build for ${EmbeddedJava.abi()} - import one into tools/jre21/ via Files.")
+                return@withContext false
+            }
+            val toolsDir = EmbeddedPaths.toolsDir(context)
+            val tmp = File(toolsDir, "jre21-download.tar.xz")
+            if (tmp.exists() && tmp.length() > asset.size) {
+                try { tmp.delete() } catch (_: Exception) {}
+            }
+            if (!(tmp.exists() && tmp.length() == asset.size)) {
+                log("Downloading Java 21 for Minecraft 1.20.5+ (~${asset.size / 1024 / 1024} MB, once)...")
+                log("URL: ${asset.url}")
+                var err: String? = null
+                var attempt = 0
+                while (attempt < MAX_JRE_ATTEMPTS) {
+                    attempt++
+                    err = downloadFileDetailed(asset.url, tmp) { pct ->
+                        if (pct % 10 == 0) log("Downloading Java 21: $pct%")
+                    }
+                    if (err == null) break
+                    if (!isRetryableDownloadError(err)) break
+                    if (attempt < MAX_JRE_ATTEMPTS) {
+                        log("Attempt $attempt/$MAX_JRE_ATTEMPTS interrupted ($err) - resuming...")
+                        try { delay(3000) } catch (_: Exception) {}
+                    }
+                }
+                if (err != null) {
+                    log("Failed to download Java 21 ($err). Press Start again - the download resumes.")
+                    return@withContext false
+                }
+            }
+            val actual = com.pockethost.core.util.Checksums.hex(tmp, "SHA-256")
+            if (tmp.length() != asset.size || !actual.equals(asset.sha256, ignoreCase = true)) {
+                log("ERROR: Java 21 archive check failed (size ${tmp.length()}/${asset.size}, sha256 $actual). Deleted - press Start to download again.")
+                try { tmp.delete() } catch (_: Exception) {}
+                return@withContext false
+            }
+            log("Java 21 SHA-256 verified. Extracting...")
+            val dest = EmbeddedJava.bundledJre21Dir(context)
+            try {
+                if (dest.exists()) com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(dest)
+                dest.mkdirs()
+            } catch (_: Exception) {}
+            if (!extractTarXz(tmp, dest, log) || !EmbeddedJava.bundledJava21Binary(context).exists()) {
+                log("Failed to extract Java 21. Archive kept - press Start to retry.")
+                return@withContext false
+            }
+            try { tmp.delete() } catch (_: Exception) {}
+            log("Java 21 installed: ${EmbeddedJava.bundledJava21Binary(context).absolutePath}")
+            true
+        }
 
     private suspend fun tryDownloadAndExtractJre(context: Context, log: (String) -> Unit): Boolean =
         withContext(Dispatchers.IO) {
@@ -174,6 +245,12 @@ object EmbeddedBootstrap {
                     log("Failed to download JRE ($lastError).")
                     if (keptMb > 0) log("Partial file kept ($keptMb MB) - press Start again, download will resume.")
                     log("Check Console above: 404 = dead link, other code = network/VPN block.")
+                    return@withContext false
+                }
+                val expectedSize = EmbeddedJava.expectedJreSize(EmbeddedJava.jreDownloadUrl())
+                if (expectedSize != null && tmpFile.length() != expectedSize) {
+                    log("ERROR: JRE archive is ${tmpFile.length()} B, expected $expectedSize B - deleted, press Start to download again.")
+                    try { tmpFile.delete() } catch (_: Exception) {}
                     return@withContext false
                 }
                 log("Extracting JRE...")
@@ -263,6 +340,8 @@ object EmbeddedBootstrap {
                 val toolsDir = EmbeddedPaths.toolsDir(context)
                 val debs = EmbeddedUbuntu.prootDebs()
                     ?: return@withContext false.also { log(EmbeddedUbuntu.supportHint()) }
+                // Published SHA256 per .deb from the Termux index (null = index unreachable).
+                val termuxIndex = EmbeddedUbuntu.termuxPackagesUrl()?.let { fetchText(it) }
                 var idx = 0
                 for ((fileName, url) in debs) {
                     idx++
@@ -300,6 +379,10 @@ object EmbeddedBootstrap {
                         }
                     } else {
                         log("proot ($idx/${debs.size}): $fileName already downloaded, extracting...")
+                    }
+                    if (!verifyDeb(tmp, url, termuxIndex, log)) {
+                        try { tmp.delete() } catch (_: Exception) {}
+                        return@withContext false
                     }
                     val prefix = EmbeddedUbuntu.prootPrefix(context)
                     if (!DebExtractor.extractDataTar(tmp, prefix, 6, log)) {
@@ -359,6 +442,10 @@ object EmbeddedBootstrap {
                     }
                 } else {
                     log("Rootfs archive already downloaded, extracting...")
+                }
+                if (!verifyRootfs(rootfsTmp, log)) {
+                    try { rootfsTmp.delete() } catch (_: Exception) {}
+                    return@withContext false
                 }
                 log("Extracting Ubuntu rootfs (~150MB, a few minutes)...")
                 val ubuntuRoot = EmbeddedUbuntu.rootfsDir(context)
@@ -536,6 +623,92 @@ object EmbeddedBootstrap {
      * GitHub releases answer 302 to objects.githubusercontent.com - redirects handled manually.
      * Supports resume (Range): an interrupted file continues instead of restarting.
      */
+    /**
+     * Checks the rootfs tarball against Ubuntu's SHA256SUMS. Mismatch = false
+     * (caller deletes it). Sums unreachable = warning, true: the archive came
+     * over HTTPS and is still gzip-checked while extracting.
+     */
+    private fun verifyRootfs(archive: File, log: (String) -> Unit): Boolean {
+        val name = EmbeddedUbuntu.rootfsFileName() ?: return true
+        val sums = fetchText(EmbeddedUbuntu.rootfsSumsUrl())
+        val expected = sums?.let { com.pockethost.core.util.Checksums.findInSumsFile(it, name) }
+        if (expected == null) {
+            log("WARNING: could not get the SHA256 for $name - continuing without checksum check.")
+            return true
+        }
+        val actual = com.pockethost.core.util.Checksums.hex(archive, "SHA-256")
+        if (!actual.equals(expected, ignoreCase = true)) {
+            log("ERROR: rootfs SHA256 mismatch (expected $expected, got $actual). Archive deleted - press Start to download again.")
+            return false
+        }
+        log("Ubuntu rootfs SHA256 verified.")
+        return true
+    }
+
+    /** Same for a Termux .deb, using the SHA256 listed in the apt Packages index. */
+    private fun verifyDeb(deb: File, url: String, index: String?, log: (String) -> Unit): Boolean {
+        val expected = index?.let { findDebSha256(it, EmbeddedUbuntu.poolPath(url)) }
+        if (expected == null) {
+            log("WARNING: no SHA256 for ${deb.name} in the Termux index - continuing without checksum check.")
+            return true
+        }
+        val actual = com.pockethost.core.util.Checksums.hex(deb, "SHA-256")
+        if (!actual.equals(expected, ignoreCase = true)) {
+            log("ERROR: ${deb.name} SHA256 mismatch (expected $expected, got $actual). File deleted - press Start to retry.")
+            return false
+        }
+        log("${deb.name}: SHA256 verified.")
+        return true
+    }
+
+    /** SHA256 of the stanza whose `Filename:` is [poolPath] in a Debian Packages index. */
+    internal fun findDebSha256(index: String, poolPath: String): String? {
+        for (stanza in index.split(Regex("\r?\n\r?\n"))) {
+            var file: String? = null
+            var sha: String? = null
+            for (line in stanza.lineSequence()) {
+                when {
+                    line.startsWith("Filename:") -> file = line.substringAfter(':').trim()
+                    line.startsWith("SHA256:") -> sha = line.substringAfter(':').trim()
+                }
+            }
+            if (file == poolPath && !sha.isNullOrBlank()) return sha
+        }
+        return null
+    }
+
+    /** Small text GET (checksum lists, indexes). Null on any failure. */
+    private fun fetchText(url: String, maxBytes: Int = 16 * 1024 * 1024): String? = try {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 30000
+            setRequestProperty("User-Agent", "PocketHost/1.0 (Android; +https://github.com/W1zago/PocketHost)")
+        }
+        try {
+            if (conn.responseCode !in 200..299) null
+            else conn.inputStream.use { input ->
+                val bytes = input.readNBytesCompat(maxBytes)
+                String(bytes, Charsets.UTF_8)
+            }
+        } finally {
+            conn.disconnect()
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "fetchText failed for $url", e)
+        null
+    }
+
+    private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (out.size() < max) {
+            val n = read(buf, 0, minOf(buf.size, max - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     private fun downloadFileDetailed(
         url: String,
         dest: File,

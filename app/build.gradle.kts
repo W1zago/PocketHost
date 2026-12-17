@@ -1,6 +1,30 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Release signing: ONE permanent key, so every APK (local or CI) updates the
+// previous one. Read from keystore.properties in the project root (gitignored)
+// or from env vars (CI decodes the keystore from GitHub Secrets):
+//   POCKETHOST_KEYSTORE, POCKETHOST_KEYSTORE_PASSWORD,
+//   POCKETHOST_KEY_ALIAS, POCKETHOST_KEY_PASSWORD
+// Without them release falls back to the debug key (local tests only).
+val releaseSigning: Map<String, String>? = run {
+    val props = Properties()
+    val f = rootProject.file("keystore.properties")
+    if (f.isFile) f.inputStream().use { props.load(it) }
+    fun pick(prop: String, env: String): String? =
+        (props.getProperty(prop) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+    val store = pick("storeFile", "POCKETHOST_KEYSTORE")
+    val storePass = pick("storePassword", "POCKETHOST_KEYSTORE_PASSWORD")
+    val alias = pick("keyAlias", "POCKETHOST_KEY_ALIAS")
+    val keyPass = pick("keyPassword", "POCKETHOST_KEY_PASSWORD") ?: storePass
+    if (store != null && storePass != null && alias != null && keyPass != null &&
+        rootProject.file(store).isFile
+    ) mapOf("store" to store, "storePass" to storePass, "alias" to alias, "keyPass" to keyPass)
+    else null
 }
 
 android {
@@ -60,14 +84,28 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getValue("store"))
+                storePassword = releaseSigning.getValue("storePass")
+                keyAlias = releaseSigning.getValue("alias")
+                keyPassword = releaseSigning.getValue("keyPass")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Sideload distribution without a private key yet: sign with the
-            // local debug key so the APK is installable. All assets of one
-            // release must be built on the SAME machine (same debug key),
-            // otherwise updates fail with a signature mismatch.
-            // TODO: replace with a real release keystore before Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Permanent release key when configured (see releaseSigning above);
+            // the debug fallback is for local test builds only - its APKs do
+            // not update ones signed with the release key and vice versa.
+            signingConfig = if (releaseSigning != null) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("PocketHost: no release keystore configured - release APK is signed with the DEBUG key")
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

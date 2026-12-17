@@ -108,7 +108,9 @@ class ServerRepository(private val context: Context) {
                         try {
                             val cleanedJson = gson.toJson(sanitized.values.toList())
                             context.dataStore.edit { it[SERVERS_KEY] = cleanedJson }
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            android.util.Log.w("ServerRepository", "Saving cleaned list failed", e)
+                        }
                         // Notify user on main thread
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             try {
@@ -134,7 +136,11 @@ class ServerRepository(private val context: Context) {
             try {
                 val json = gson.toJson(servers.value.values.toList())
                 context.dataStore.edit { it[SERVERS_KEY] = json }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                // Not fatal for the session (state stays in memory), but the
+                // change is lost on restart - leave a trace for bug reports.
+                android.util.Log.e("ServerRepository", "Saving servers failed", e)
+            }
         }
     }
 

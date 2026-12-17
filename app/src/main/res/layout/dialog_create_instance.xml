@@ -32,7 +32,7 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:fontFamily="@font/jetbrains_mono_family"
-            android:text="CREATE INSTANCE"
+            android:text="@string/ui_create_instance"
             android:textSize="13sp"
             android:textStyle="bold"
             android:textColor="@color/on_surface" />
@@ -43,7 +43,7 @@
             android:layout_height="48dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:contentDescription="Dismiss"
+            android:contentDescription="@string/ui_dismiss"
             app:cornerRadius="8dp"
             app:icon="@drawable/ic_close"
             app:iconGravity="textStart"
@@ -57,7 +57,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Isolated PRoot containers running on-device. Pick a runtime to configure."
+        android:text="@string/ui_isolated_proot_containers_running_on_dev"
         android:textColor="@color/on_surface_variant"
         android:textSize="12sp" />
 
@@ -103,7 +103,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/jetbrains_mono_family"
-                    android:text="MINECRAFT SERVER"
+                    android:text="@string/ui_minecraft_server"
                     android:textColor="@color/on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -113,7 +113,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:fontFamily="@font/jetbrains_mono_family"
-                    android:text="Java 21 · port 25565"
+                    android:text="@string/ui_java_21_port_25565"
                     android:textColor="@color/secondary"
                     android:textSize="11sp" />
 
@@ -121,7 +121,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Paper / Purpur / Fabric / Spigot"
+                    android:text="@string/ui_paper_purpur_fabric_spigot"
                     android:textColor="@color/on_surface_variant"
                     android:textSize="11sp" />
 
@@ -173,7 +173,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/jetbrains_mono_family"
-                    android:text="LINUX SERVER"
+                    android:text="@string/ui_linux_server_2"
                     android:textColor="@color/on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -183,7 +183,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:fontFamily="@font/jetbrains_mono_family"
-                    android:text="22.04 LTS · rootless sandbox"
+                    android:text="@string/ui_22_04_lts_rootless_sandbox"
                     android:textColor="@color/secondary"
                     android:textSize="11sp" />
 
@@ -191,7 +191,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="apt · SSH · Python · Node"
+                    android:text="@string/ui_apt_ssh_python_node"
                     android:textColor="@color/on_surface_variant"
                     android:textSize="11sp" />
 
@@ -207,7 +207,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:minHeight="48dp"
-        android:text="Dismiss"
+        android:text="@string/ui_dismiss"
         style="@style/PocketHost.Button.Tonal" />
 
 </LinearLayout>

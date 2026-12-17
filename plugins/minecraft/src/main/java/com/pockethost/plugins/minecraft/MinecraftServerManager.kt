@@ -18,86 +18,6 @@ import java.net.URL
 
 class MinecraftServerManager(private val baseDirectory: String) {
 
-    suspend fun createMinecraftServer(
-        name: String,
-        version: String,
-        software: MinecraftServerSoftware,
-        port: Int = 25565,
-        maxMemory: Int = 2048,
-        minMemory: Int = 1024,
-        onlineMode: Boolean = true,
-        viewDistance: Int = 10,
-        eulaAccepted: Boolean = false,
-        log: ((String) -> Unit)? = null
-    ): MinecraftServer? = withContext(Dispatchers.IO) {
-        try {
-            val serverDir = "$baseDirectory/$name"
-            FileUtils.createDirectory(serverDir)
-
-            val availablePort = if (NetworkUtils.isPortAvailable(port)) {
-                port
-            } else {
-                NetworkUtils.getAvailablePort(25565)
-            }
-
-            if (availablePort == -1) {
-                log?.invoke("ERROR: No available port")
-                return@withContext null
-            }
-
-            val jarName = getJarName(software)
-            val jarFile = File("$serverDir/$jarName")
-            if (!isValidServerJar(jarFile)) {
-                log?.invoke("Downloading $software $version ...")
-                val downloaded = downloadServerJar(serverDir, version, software, log)
-                if (downloaded == null) {
-                    log?.invoke("ERROR: Failed to download server jar for $software $version")
-                    return@withContext null
-                }
-                log?.invoke("Downloaded $downloaded")
-            } else {
-                log?.invoke("Server jar already exists: $jarName (${jarFile.length() / 1024 / 1024} MB)")
-            }
-
-            createEula(serverDir, eulaAccepted)
-            createServerProperties(serverDir, availablePort, onlineMode, viewDistance)
-            createStartScript(serverDir, jarName, maxMemory, minMemory)
-
-            val config = ServerConfig(
-                startCommand = getStartCommand(jarName, maxMemory, minMemory),
-                stopCommand = "stop",
-                maxMemory = maxMemory,
-                minMemory = minMemory,
-                // No forced GC here: PocketJvm forces UseSerialGC for mobile
-                // (sanitizeUserArgs strips competing collectors - G1GC/Parallel
-                // would only confuse the log, not the JVM).
-                javaArgs = emptyList(),
-                minecraftVersion = version,
-                minecraftLoader = mapToLoader(software),
-                onlineMode = onlineMode,
-                viewDistance = viewDistance.coerceIn(2, 32)
-            )
-
-            val server = Server(
-                name = name,
-                type = ServerType.MINECRAFT,
-                port = availablePort,
-                workingDirectory = serverDir,
-                config = config
-            )
-
-            MinecraftServer(
-                server = server,
-                minecraftVersion = version,
-                serverSoftware = software
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "createMinecraftServer failed", e)
-            log?.invoke("EXCEPTION: ${e.message}")
-            null
-        }
-    }
-
     suspend fun provisionIfNeeded(
         serverDir: String,
         version: String,
@@ -227,8 +147,9 @@ class MinecraftServerManager(private val baseDirectory: String) {
             val jarName = getJarName(software)
             val jarPath = "$serverDir/$jarName"
 
-            val downloadUrl = getDownloadUrl(version, software, log)
-            if (downloadUrl == null) {
+            val source = getDownloadUrl(version, software, log)
+            val downloadUrl = source?.url
+            if (source == null || downloadUrl == null) {
                 log?.invoke("No download URL for $software $version. Try Paper, Vanilla, Purpur or Fabric. Spigot/Forge/NeoForge/Bukkit require manual install (installer/BuildTools).")
                 return@withContext null
             }
@@ -248,6 +169,19 @@ class MinecraftServerManager(private val baseDirectory: String) {
                 try { File(jarPath).takeIf { it.exists() }?.delete() } catch (_: Exception) {}
                 return@withContext null
             }
+            // Published hash (Paper sha256, Mojang sha1, Purpur md5): a jar
+            // corrupted or swapped in transit must never reach the JVM.
+            if (source.algorithm != null && !source.expectedHex.isNullOrBlank()) {
+                val actual = com.pockethost.core.util.Checksums.hex(File(jarPath), source.algorithm)
+                if (!actual.equals(source.expectedHex, ignoreCase = true)) {
+                    log?.invoke("ERROR: ${source.algorithm} mismatch for $jarName (expected ${source.expectedHex}, got $actual) - file deleted, retry the download.")
+                    try { File(jarPath).delete() } catch (_: Exception) {}
+                    return@withContext null
+                }
+                log?.invoke("${source.algorithm} verified: $actual")
+            } else {
+                log?.invoke("No published checksum for $software - verified as a valid jar only.")
+            }
 
             jarName
         } catch (e: Exception) {
@@ -257,12 +191,19 @@ class MinecraftServerManager(private val baseDirectory: String) {
         }
     }
 
-    private suspend fun getDownloadUrl(version: String, software: MinecraftServerSoftware, log: ((String) -> Unit)?): String? = withContext(Dispatchers.IO) {
+    /** Where to get a server jar, plus the hash its publisher lists (if any). */
+    private data class JarSource(
+        val url: String,
+        val algorithm: String? = null,
+        val expectedHex: String? = null
+    )
+
+    private suspend fun getDownloadUrl(version: String, software: MinecraftServerSoftware, log: ((String) -> Unit)?): JarSource? = withContext(Dispatchers.IO) {
         return@withContext when (software) {
             MinecraftServerSoftware.VANILLA -> getVanillaUrl(version, log)
             MinecraftServerSoftware.PAPER -> getPaperUrl(version, log)
             MinecraftServerSoftware.PURPUR -> getPurpurUrl(version, log)
-            MinecraftServerSoftware.FABRIC -> getFabricUrl(version, log)
+            MinecraftServerSoftware.FABRIC -> getFabricUrl(version, log)?.let { JarSource(it) }
             MinecraftServerSoftware.SPIGOT -> null
             MinecraftServerSoftware.FORGE -> null
             MinecraftServerSoftware.NEOFORGE -> null
@@ -270,7 +211,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
         }
     }
 
-    private suspend fun getVanillaUrl(version: String, log: ((String) -> Unit)?): String? {
+    private suspend fun getVanillaUrl(version: String, log: ((String) -> Unit)?): JarSource? {
         return try {
             log?.invoke("Resolving Vanilla $version manifest...")
             var manifestJson: String? = null
@@ -334,7 +275,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
             val server = downloads.getJSONObject("server")
             val url = server.getString("url")
             log?.invoke("Vanilla URL: $url")
-            url
+            JarSource(url, "SHA-1", server.optString("sha1").takeIf { it.isNotBlank() })
         } catch (e: Exception) {
             Log.e(TAG, "getVanillaUrl failed", e)
             log?.invoke("Vanilla resolve failed: ${e.message}")
@@ -342,7 +283,9 @@ class MinecraftServerManager(private val baseDirectory: String) {
         }
     }
 
-    private fun getPaperUrl(version: String, log: ((String) -> Unit)?): String? {
+    private fun getPaperUrl(version: String, log: ((String) -> Unit)?): JarSource? {
+        fun sha256Of(downloadObj: org.json.JSONObject?): String? =
+            downloadObj?.optJSONObject("checksums")?.optString("sha256")?.takeIf { it.isNotBlank() }
         // PaperMC Fill v2 (api.papermc.io) returned 410 Gone on 01.07.2026.
         // Current API: Fill v3 -> fill.papermc.io
         // Docs: https://docs.papermc.io/misc/downloads-service/
@@ -373,7 +316,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
                         // unstable is taken only when no STABLE exists below.
                         if (channel == "STABLE") {
                             log?.invoke("Paper URL (Fill v3): $url")
-                            return url
+                            return JarSource(url, "SHA-256", sha256Of(downloadObj))
                         } else {
                             log?.invoke("Fill v3 latest - $channel (not STABLE), looking for a stable build in the list...")
                         }
@@ -390,7 +333,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
                 val buildsJson = httpGet("https://fill.papermc.io/v3/projects/paper/versions/$version/builds")
                 if (buildsJson != null) {
                     val arr = org.json.JSONArray(buildsJson)
-                    fun urlOf(buildObj: org.json.JSONObject): Pair<String?, String> {
+                    fun sourceOf(buildObj: org.json.JSONObject): Pair<JarSource?, String> {
                         val channel = buildObj.optString("channel", "STABLE")
                         val downloads = buildObj.optJSONObject("downloads") ?: return Pair(null, channel)
                         val downloadObj = when {
@@ -398,21 +341,23 @@ class MinecraftServerManager(private val baseDirectory: String) {
                             downloads.has("application") -> downloads.optJSONObject("application")
                             else -> null
                         }
-                        return Pair(downloadObj?.optString("url", "")?.takeIf { it.isNotEmpty() }, channel)
+                        val url = downloadObj?.optString("url", "")?.takeIf { it.isNotEmpty() }
+                            ?: return Pair(null, channel)
+                        return Pair(JarSource(url, "SHA-256", sha256Of(downloadObj)), channel)
                     }
                     for (i in 0 until arr.length()) {
                         val buildObj = arr.getJSONObject(i)
-                        val (url, channel) = urlOf(buildObj)
-                        if (channel != "STABLE" || url == null) continue
-                        log?.invoke("Paper URL (Fill v3 list, build ${buildObj.optInt("id", -1)}, $channel): $url")
-                        return url
+                        val (src, channel) = sourceOf(buildObj)
+                        if (channel != "STABLE" || src == null) continue
+                        log?.invoke("Paper URL (Fill v3 list, build ${buildObj.optInt("id", -1)}, $channel): ${src.url}")
+                        return src
                     }
                     for (i in 0 until arr.length()) {
                         val buildObj = arr.getJSONObject(i)
-                        val (url, channel) = urlOf(buildObj)
-                        if (url != null) {
-                            log?.invoke("WARNING: no STABLE build, taking $channel build ${buildObj.optInt("id", -1)}: $url")
-                            return url
+                        val (src, channel) = sourceOf(buildObj)
+                        if (src != null) {
+                            log?.invoke("WARNING: no STABLE build, taking $channel build ${buildObj.optInt("id", -1)}: ${src.url}")
+                            return src
                         }
                     }
                     log?.invoke("Fill v3 builds list: no suitable build for $version")
@@ -429,7 +374,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
         }
     }
 
-    private fun getPurpurUrl(version: String, log: ((String) -> Unit)?): String? {
+    private fun getPurpurUrl(version: String, log: ((String) -> Unit)?): JarSource? {
         return try {
             log?.invoke("Resolving Purpur $version ...")
             val verJson = httpGet("https://api.purpurmc.org/v2/purpur/$version")
@@ -439,14 +384,19 @@ class MinecraftServerManager(private val baseDirectory: String) {
                 val latest = builds.getString("latest")
                 val url = "https://api.purpurmc.org/v2/purpur/$version/$latest/download"
                 log?.invoke("Purpur URL: $url")
-                return url
+                // Build info carries the jar's md5.
+                val md5 = try {
+                    httpGet("https://api.purpurmc.org/v2/purpur/$version/$latest")
+                        ?.let { JSONObject(it).optString("md5") }?.takeIf { it.isNotBlank() }
+                } catch (_: Exception) { null }
+                return JarSource(url, "MD5", md5)
             }
             // fallback
-            "https://api.purpurmc.org/v2/purpur/$version/latest/download"
+            JarSource("https://api.purpurmc.org/v2/purpur/$version/latest/download")
         } catch (e: Exception) {
             Log.e(TAG, "getPurpurUrl failed", e)
             log?.invoke("Purpur resolve failed: ${e.message}")
-            "https://api.purpurmc.org/v2/purpur/$version/latest/download"
+            JarSource("https://api.purpurmc.org/v2/purpur/$version/latest/download")
         }
     }
 
@@ -681,66 +631,4 @@ class MinecraftServerManager(private val baseDirectory: String) {
         val scriptFile = File("$serverDir/start.sh")
         scriptFile.setExecutable(true)
     }
-
-    fun updateServerProperties(minecraftServer: MinecraftServer) {
-        val serverDir = minecraftServer.server.workingDirectory
-        val properties = """
-            server-port=${minecraftServer.server.port}
-            max-players=${minecraftServer.maxPlayers}
-            gamemode=${minecraftServer.gameMode.name.lowercase()}
-            difficulty=${minecraftServer.difficulty.name.lowercase()}
-            pvp=${minecraftServer.pvp}
-            online-mode=${minecraftServer.onlineMode}
-            motd=${minecraftServer.motd}
-            view-distance=${minecraftServer.viewDistance.coerceIn(2, 32)}
-            spawn-protection=${minecraftServer.spawnProtection}
-            enable-command-block=${minecraftServer.enableCommandBlock}
-        """.trimIndent()
-
-        FileUtils.writeFile("$serverDir/server.properties", properties)
-    }
-
-    fun installPlugin(serverDir: String, pluginUrl: String, pluginName: String): Boolean {
-        return try {
-            val pluginsDir = "$serverDir/plugins"
-            FileUtils.createDirectory(pluginsDir)
-            val file = File("$pluginsDir/$pluginName")
-            downloadFile(pluginUrl, file, null)
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "installPlugin failed", e)
-            false
-        }
-    }
-
-    fun installMod(serverDir: String, modUrl: String, modName: String): Boolean {
-        return try {
-            val modsDir = "$serverDir/mods"
-            FileUtils.createDirectory(modsDir)
-            val file = File("$modsDir/$modName")
-            downloadFile(modUrl, file, null)
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "installMod failed", e)
-            false
-        }
-    }
-
-    fun getOnlinePlayers(serverDir: String): List<MinecraftPlayer> {
-        return emptyList()
-    }
-
-    fun executeCommand(serverDir: String, command: String): Boolean {
-        return try {
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
 }
-
-
-
-
-
-

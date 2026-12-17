@@ -137,9 +137,64 @@ class ServerDetailActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_copy_address -> { copyBindAddress(); true }
+            R.id.action_players -> { currentServer?.let { com.pockethost.app.util.PlayersDialog.show(this, it) }; true }
+            R.id.action_backup -> { backupNow(); true }
+            R.id.action_restore -> { pickBackupToRestore(); true }
+            R.id.action_schedule -> { currentServer?.let { com.pockethost.app.util.ScheduleDialog.show(this, it, repository) }; true }
             R.id.action_delete -> { deleteServer(); true }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private fun backupNow() {
+        val server = currentServer ?: return
+        Toast.makeText(this, "Backing up ${server.name}...", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            try {
+                val zip = com.pockethost.app.util.BackupRunner.backupNow(this@ServerDetailActivity, server, server.config.effectiveBackupsToKeep)
+                Toast.makeText(this@ServerDetailActivity, "Backup saved: backups/${zip.name}", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@ServerDetailActivity, "Backup failed: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun pickBackupToRestore() {
+        val server = currentServer ?: return
+        val running = try { EmbeddedProcessManager.isRunning(server.id) } catch (_: Exception) { false }
+        if (running || server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING) {
+            Toast.makeText(this, "Stop the server before restoring a backup", Toast.LENGTH_LONG).show()
+            return
+        }
+        val backups = com.pockethost.app.util.BackupRunner.list(this, server)
+        if (backups.isEmpty()) {
+            Toast.makeText(this, "No backups yet - use \"Back up now\"", Toast.LENGTH_LONG).show()
+            return
+        }
+        val labels = backups.map { "${it.name}  (${it.length() / 1024 / 1024} MB)" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Restore backup")
+            .setItems(labels) { _, which -> confirmRestore(server, backups[which]) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun confirmRestore(server: Server, zip: File) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Restore ${zip.name}?")
+            .setMessage("The world and settings in the backup replace the current ones. Changes made after this backup are lost.\n\nTip: make a fresh backup first if unsure.")
+            .setPositiveButton("Restore") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        com.pockethost.app.util.BackupRunner.restore(this@ServerDetailActivity, server, zip)
+                        Toast.makeText(this@ServerDetailActivity, "Restored ${zip.name}", Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@ServerDetailActivity, "Restore failed: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun copyBindAddress() {

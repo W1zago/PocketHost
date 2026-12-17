@@ -17,11 +17,17 @@ The goal is convenient, isolated self-hosting on mobile hardware without root ac
   - `UBUNTU_SERVER` — full Ubuntu 22.04 rootfs via PRoot, with fallback to the built-in `sh -i` shell when Ubuntu is not installed.
 - **In-process JVM** (`app/src/main/cpp/jvm_launcher.c` → `libpockethost_jvm.so`, Kotlin layer `app/.../jvm/PocketJvm.kt` + `InProcessServer.kt`, ported from MojoLauncher/PojavLauncher): headless server launch via `dlopen libjvm.so`, no `exec` — this bypasses the Android 10+ W^X `error=13` ban on executing binaries from the app dir.
 - **Bundled runtimes, downloaded on demand** (`app/.../embedded/EmbeddedBootstrap.kt`):
-  - JRE 17 (~40 MB, Pojav Bionic build) auto-downloaded on first Minecraft start. Minecraft 1.20.5+ needs Java 21 — no stable auto-download, import JRE 21 manually into `tools/jre21/` via Files.
+  - JRE 17 (~40 MB, Pojav Bionic build) auto-downloaded on first Minecraft start. Minecraft 1.20.5+ needs Java 21 — auto-downloaded (~29 MB, AngelAuraMC Android build, SHA-256 pinned) on the first start of such a server into `tools/jre21/`; a JRE 21 imported there manually via Files also works.
   - Ubuntu 22.04.5 rootfs (~27 MB archive, ~150 MB unpacked) + Termux `proot` `.deb`s, auto-downloaded on Ubuntu start.
   - First-start essential packages (`sudo, git, curl, python3, nodejs, openssh-*, ...`) install in background after the console is live.
-- **Built-in terminal, no external Termux** (`app/.../embedded/EmbeddedProcessManager.kt` + foreground `app/.../service/ServerService.kt`): plain `ProcessBuilder` in the app UID, stdin via console, stdout/stderr tailed from `server.log`. Legacy `TermuxBridge` is kept only as `@Deprecated` delegating to the embedded manager.
+- **Built-in terminal, no external Termux** (`app/.../embedded/EmbeddedProcessManager.kt` + foreground `app/.../service/ServerService.kt`): plain `ProcessBuilder` in the app UID, stdin via console, stdout/stderr tailed from `server.log`.
 - **Console, files, telemetry (Kotlin, no native monitor)**: live log tail (`ConsoleActivity`), file manager + config editor (`FileManagerActivity`), device/JVM-heap tiles in `ServerDetailActivity` (2 s poll via Android APIs). There is no C++ `/proc` telemetry engine.
+- **Server care** (⋮ menu on the server screen):
+  - **Backups** — *Back up now* / *Restore backup…* zip the server folder into `backups/` (world saved first with `save-off`/`save-all flush`; logs, caches and older backups left out; newest N kept). Restore requires a stopped server.
+  - **Schedule…** — automatic backups every 1–24 h and restarts every 6–24 h while running (players warned 1 min before), restart-after-crash (max 3 in 10 min) and a notification when a server stops without Stop being pressed.
+  - **Players…** — online list (via `list`) and op / deop / kick / ban / pardon / whitelist without typing commands.
+- **Download checks**: server jars (Mojang SHA-1, Paper SHA-256, Purpur MD5), Ubuntu rootfs (`SHA256SUMS`), Termux `.deb`s (apt index SHA-256) and JRE 21 (pinned SHA-256) are verified before use; a mismatch deletes the file.
+- **Languages**: English and Ukrainian (follows the system language).
 - **Desktop counterpart** (`jvm-host/` module): pure-JVM mirror of the Ubuntu flow for PCs (WSL2 on Windows, system `proot` on Linux, host shell fallback) + HTTP LAN bridge so the phone console can reach the PC. See `jvm-host/README.md`.
 
 ### Hard limits (by design, not bugs)
@@ -133,13 +139,13 @@ PocketHost/
 │   │   ├── embedded/           # EmbeddedBootstrap, EmbeddedJava, EmbeddedUbuntu,
 │   │   │                       # EmbeddedProcessManager, EmbeddedPaths, Tar/Deb extractors
 │   │   ├── jvm/                # PocketJvm.kt, InProcessServer.kt (JNI Kotlin layer)
-│   │   ├── termux/             # Legacy Termux* helpers; TermuxBridge is @Deprecated
-│   │   └── util/               # MinecraftProvisioner, ServerProperties, MotdGenerator, ...
+│   │   ├── termux/             # DeviceScanActivity (device diagnostics + updater)
+│   │   └── util/               # ServerProperties, PaperConfig, EulaPrompt, ...
 │   ├── src/main/cpp/           # jvm_launcher.c + CMakeLists.txt (libpockethost_jvm.so)
 │   ├── src/main/jniLibs/<abi>/ # packaged libproot_loader.so (exec-safe proot trampoline)
 │   └── build.gradle.kts        # compileSdk/targetSdk 34, minSdk 26, ABIs, 16KB page flag
 ├── core/                       # :core Android library — Server/ServerConfig/ServerType,
-│                               # ServerRepository, JavaUtils, FileUtils, NetworkUtils
+│                               # ServerRepository, FileUtils, NetworkUtils
 ├── plugins/minecraft/          # :plugins:minecraft — MinecraftServerManager
 │                               # (Paper/Vanilla/Purpur/Fabric auto-download; Spigot/Forge/NeoForge/Bukkit manual)
 ├── jvm-host/                   # :jvm-host pure-JVM desktop mirror (no Android APIs):
@@ -193,7 +199,7 @@ Full steps: [`BUILD.md`](BUILD.md). JRE provisioning details: [`JAVA_SETUP.md`](
 
 1. **Launch PocketHost** on the device (grant storage / all-files access only if you use a custom server folder outside app storage).
 2. **Create a server** (`+`):
-   - **Minecraft**: pick loader (Paper recommended; Vanilla/Purpur/Fabric auto-download, Spigot/Forge/NeoForge/Bukkit manual jar via Files), version (≤ 1.20.4 runs on bundled JRE 17; 1.20.5+ labelled "needs JRE 21" and needs manual JRE 21 in `tools/jre21/`), port, RAM (128–3072 MB, capped), `online-mode` (offline also turns off `enforce-secure-profile` for chat), `view-distance`. JAR (~50–100 MB, Fabric ~180 KB launcher) downloads on first start; `eula.txt` is auto-accepted and `server.properties` patched on every start (`--nojline` is always passed so console `stop` reaches stdin).
+   - **Minecraft**: pick loader (Paper recommended; Vanilla/Purpur/Fabric auto-download, Spigot/Forge/NeoForge/Bukkit manual jar via Files), version (≤ 1.20.4 runs on bundled JRE 17; 1.20.5+ labelled "Java 21, auto" and fetches Java 21 on first start), port, RAM (128–3072 MB, capped), `online-mode` (offline also turns off `enforce-secure-profile` for chat), `view-distance`. JAR (~50–100 MB, Fabric ~180 KB launcher) downloads on first start; `eula=true` is written only after the owner ticks "I agree to the Minecraft EULA" (create screen or Start dialog), and `server.properties` is patched on every start (`--nojline` is always passed so console `stop` reaches stdin).
    - **Ubuntu**: starts the built-in shell immediately; full Ubuntu 22.04 (~30 MB) downloads on first start or from settings, then runs `bash --login` under PRoot with the server folder at `/root/server`. Essential packages install in background; SSH via `/usr/sbin/sshd -p 2222` after `passwd`.
 3. **Control & interact**:
    - **Start/Stop** from the dashboard or detail screen (graceful `stop`/`exit` via stdin, up to 60 s grace; max 2 servers, 1 in-process Minecraft at a time).

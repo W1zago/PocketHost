@@ -84,6 +84,21 @@ object EmbeddedUbuntu {
         return "${UBUNTU_BASE_URL}ubuntu-base-${UBUNTU_VERSION}-base-${spec.ubuntuArch}.tar.gz"
     }
 
+    /** Ubuntu's published SHA256SUMS for the base tarballs. */
+    fun rootfsSumsUrl(): String = "${UBUNTU_BASE_URL}SHA256SUMS"
+
+    /** Upstream file name of the rootfs tarball (key in SHA256SUMS). */
+    fun rootfsFileName(): String? = rootfsUrl()?.substringAfterLast('/')
+
+    /** Termux apt index for this arch; lists SHA256 per pool .deb. */
+    fun termuxPackagesUrl(): String? {
+        val spec = archSpec() ?: return null
+        return "${TERMUX_APT}dists/stable/main/binary-${spec.termuxArch}/Packages"
+    }
+
+    /** "pool/main/..." path of a deb URL, as the Packages index names it. */
+    fun poolPath(debUrl: String): String = debUrl.removePrefix(TERMUX_APT)
+
     /** (localFileName, url) for the 3 Termux .debs, or null when unsupported. */
     fun prootDebs(): List<Pair<String, String>>? {
         val spec = archSpec() ?: return null
