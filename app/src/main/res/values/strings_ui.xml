@@ -228,4 +228,9 @@
     <string name="cs_port_free">Port %1$d is free</string>
     <string name="cs_port_busy">Port %1$d is in use</string>
     <string name="cs_location_free">Location: %1$s, %2$s free (change)</string>
+    <string name="unit_mb_fmt">%1$s MB</string>
+    <string name="unit_gb_fmt">%1$s GB</string>
+    <string name="ram_slider_min">128 MB</string>
+    <string name="ram_slider_max">3072 MB</string>
+    <string name="bound_all_networks">%1$d · all networks</string>
 </resources>

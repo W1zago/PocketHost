@@ -27,7 +27,7 @@
     <string name="restore_done">Відновлено %1$s</string>
     <string name="restore_failed">Не вдалося відновити: %1$s</string>
     <string name="copied">Скопійовано: %1$s</string>
-    <string name="schedule_title">Розклад - %1$s</string>
+    <string name="schedule_title">Розклад · %1$s</string>
     <string name="schedule_backup_label">Автоматична копія (поки сервер працює)</string>
     <string name="schedule_restart_label">Перезапуск за розкладом (гравців попереджають за 1 хв)</string>
     <string name="schedule_off">Вимкнено</string>

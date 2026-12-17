@@ -75,7 +75,7 @@
     <string name="ui_instances">СЕРВЕРИ</string>
     <string name="ui_interactive_shell_with_package_manager_a">Інтерактивна оболонка з менеджером пакетів і повним набором інструментів.</string>
     <string name="ui_ipv4_local">Локальна IPv4</string>
-    <string name="ui_isolated_proot_containers_running_on_dev">Ізольовані контейнери PRoot на пристрої. Виберіть середовище для налаштування.</string>
+    <string name="ui_isolated_proot_containers_running_on_dev">Сервер працюватиме прямо на телефоні. Виберіть тип.</string>
     <string name="ui_java_21_port_25565">Java 21 · порт 25565</string>
     <string name="ui_last_run">ОСТАННІЙ ЗАПУСК</string>
     <string name="ui_linux_server">Linux-сервер</string>
@@ -109,7 +109,7 @@
     <string name="ui_port">ПОРТ</string>
     <string name="ui_pre_flight_bottlenecks_detected">Знайдено проблеми перед запуском</string>
     <string name="ui_proot_linux_and_android_environment">Середовище PRoot Linux і Android</string>
-    <string name="ui_proot_on_device_servers">PRoot • сервери на пристрої</string>
+    <string name="ui_proot_on_device_servers">Сервери на цьому телефоні</string>
     <string name="ui_requires_confirmation">Потрібне підтвердження</string>
     <string name="ui_resolve_system_dependencies_and_permissi">Надайте дозволи й встановіть залежності, щоб сервер стабільно працював у фоні.</string>
     <string name="ui_resource_quotas">Ресурси</string>
@@ -123,7 +123,7 @@
     <string name="ui_server_identifier">Назва сервера</string>
     <string name="ui_server_loader">Ядро сервера</string>
     <string name="ui_share_log">Поділитися логом</string>
-    <string name="ui_shared_config">Спільна конфігурація</string>
+    <string name="ui_shared_config">Налаштування гри</string>
     <string name="ui_size">Розмір</string>
     <string name="ui_start_command">Команда запуску</string>
     <string name="ui_storage">Сховище</string>

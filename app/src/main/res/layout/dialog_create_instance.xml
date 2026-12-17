@@ -201,13 +201,5 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnDismiss"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:minHeight="48dp"
-        android:text="@string/ui_dismiss"
-        style="@style/PocketHost.Button.Tonal" />
 
 </LinearLayout>

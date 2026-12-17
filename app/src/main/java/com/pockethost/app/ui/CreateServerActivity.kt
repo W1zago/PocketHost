@@ -226,7 +226,7 @@ class CreateServerActivity : AppCompatActivity() {
         binding.etMaxMemory.setText(snappedRecommended.toString())
         binding.etMinMemory.setText(recommendedMin.toString())
         binding.tvRamHost.text = getString(R.string.cs_ram_host, (totalMb / 1024).toInt(), snappedRecommended.toInt())
-        binding.tvRamValue.text = "$snappedRecommended MB"
+        binding.tvRamValue.text = getString(R.string.unit_mb_fmt, snappedRecommended.toString())
         setRamSliderSafe(snappedRecommended.toFloat())
 
         binding.btnUseMaxResources.setOnClickListener {
@@ -237,7 +237,7 @@ class CreateServerActivity : AppCompatActivity() {
             val minAllowed = (maxAllowed * 0.5).toInt().coerceAtLeast(256)
             binding.etMaxMemory.setText(maxAllowed.toString())
             binding.etMinMemory.setText(minAllowed.toString())
-            binding.tvRamValue.text = "$maxAllowed MB"
+            binding.tvRamValue.text = getString(R.string.unit_mb_fmt, maxAllowed.toString())
             // et stays exact for backend (JVM accepts any MB),
             // slider is only snapped+coerced preview (valueTo=3072, step 64).
             setRamSliderSafe(maxAllowed.toFloat())
@@ -276,7 +276,7 @@ class CreateServerActivity : AppCompatActivity() {
                 binding.etMaxMemory.setText(value.toInt().toString())
                 // Min heap is not shown any more: keep it at half of max.
                 binding.etMinMemory.setText((value.toInt() / 2).coerceAtLeast(128).toString())
-                binding.tvRamValue.text = "${value.toInt()} MB"
+                binding.tvRamValue.text = getString(R.string.unit_mb_fmt, value.toInt().toString())
             } finally {
                 syncingRam = false
             }
@@ -292,7 +292,7 @@ class CreateServerActivity : AppCompatActivity() {
                     try {
                         // Manual input may not be a multiple of 64 (e.g. 2613) - snap before set.
                         setRamSliderSafe(v.toFloat())
-                        binding.tvRamValue.text = "$v MB"
+                        binding.tvRamValue.text = getString(R.string.unit_mb_fmt, v.toString())
                     } finally {
                         syncingRam = false
                     }
@@ -370,8 +370,8 @@ class CreateServerActivity : AppCompatActivity() {
     private fun formatFree(bytes: Long): String {
         if (bytes < 0) return getString(R.string.cs_unknown)
         val gb = bytes / 1024.0 / 1024.0 / 1024.0
-        return if (gb >= 1) String.format(java.util.Locale.US, "%.1f GB", gb)
-        else "${bytes / 1024 / 1024} MB"
+        return if (gb >= 1) getString(R.string.unit_gb_fmt, String.format(java.util.Locale.getDefault(), "%.1f", gb))
+        else getString(R.string.unit_mb_fmt, (bytes / 1024 / 1024).toString())
     }
 
     private fun storageRootPath(kind: EmbeddedPaths.StorageKind): String {

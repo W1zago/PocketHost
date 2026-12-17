@@ -43,6 +43,17 @@ object ScheduleDialog {
             adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, keepChoices.map { activity.getString(R.string.schedule_keep, it) })
             setSelection(keepChoices.indexOf(cfg.effectiveBackupsToKeep).coerceAtLeast(1))
         }
+        // "Keep N copies" only matters while automatic backups are on.
+        fun syncKeep() {
+            val on = ServerSchedule.BACKUP_CHOICES[backupSpinner.selectedItemPosition] != 0
+            keepSpinner.isEnabled = on
+            keepSpinner.alpha = if (on) 1f else 0.38f
+        }
+        syncKeep()
+        backupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) = syncKeep()
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        }
         val restartSpinner = hoursSpinner(ServerSchedule.RESTART_CHOICES, cfg.autoRestartHours)
         val crashRestart = CheckBox(activity).apply {
             text = activity.getString(R.string.schedule_crash_restart)

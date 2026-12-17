@@ -159,7 +159,7 @@ class ServerDetailActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.restore_none, Toast.LENGTH_LONG).show()
             return
         }
-        val labels = backups.map { "${it.name}  (${it.length() / 1024 / 1024} MB)" }.toTypedArray()
+        val labels = backups.map { "${it.name}  (" + getString(R.string.unit_mb_fmt, (it.length() / 1024 / 1024).toString()) + ")" }.toTypedArray()
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(R.string.restore_title)
             .setItems(labels) { _, which -> confirmRestore(server, backups[which]) }
@@ -441,13 +441,17 @@ class ServerDetailActivity : AppCompatActivity() {
             // Uptime is real: now - lastStarted while running.
             serverUptime.text = UptimeFormat.text(this@ServerDetailActivity, server)
             PowerButtons.apply(server.status, btnStart, btnStop, btnRestart)
+            // Toolbar says what kind of server this is (the name is in the hero).
+            supportActionBar?.title = getString(
+                if (server.type == ServerType.MINECRAFT) R.string.type_minecraft else R.string.type_linux
+            )
             // IP -> IP view (serverIpAddress + tvBindAddress).
             // Port has its own chip next to the name; the narrow hero tile shows only the IP.
             serverIpAddress.text = deviceIp
             // LAN bind line uses the real device IP + this server's port.
             tvBindAddress.text = "$deviceIp:${server.port}"
             // Bound socket row: real wildcard bind + port (TCP).
-            tvBoundSocket.text = "0.0.0.0:${server.port} [TCP/UDP]"
+            tvBoundSocket.text = getString(R.string.bound_all_networks, server.port)
             // LAN bind line uses the real device IP + this server port.
             if (server.type == ServerType.MINECRAFT) {
                 minecraftSettingsCard.visibility = View.VISIBLE
@@ -746,7 +750,7 @@ class ServerDetailActivity : AppCompatActivity() {
             binding.tvBindAddress.text = if (port != null) "$ipAddress:$port" else ipAddress
             // Hero row serverIpAddress is also IP.
             binding.serverIpAddress.text = ipAddress
-            if (port != null) binding.tvBoundSocket.text = "0.0.0.0:$port [TCP/UDP]"
+            if (port != null) binding.tvBoundSocket.text = getString(R.string.bound_all_networks, port)
         } catch (_: Exception) {}
     }
 
@@ -858,7 +862,7 @@ class ServerDetailActivity : AppCompatActivity() {
             } ?: -1L
             if (usedMb >= 0) {
                 val totalMb = totalRamMb()
-                binding.tileMemory.text = if (totalMb > 0) "$usedMb/$totalMb MB" else "$usedMb MB"
+                binding.tileMemory.text = getString(R.string.unit_mb_fmt, if (totalMb > 0) "$usedMb/$totalMb" else "$usedMb")
                 val pct = if (totalMb > 0) ((usedMb * 100) / totalMb).toInt().coerceIn(0, 100) else 0
                 binding.tileMemoryPct.text = "$pct%"
                 binding.heapBar.progress = pct
@@ -873,9 +877,9 @@ class ServerDetailActivity : AppCompatActivity() {
                 val stat = StatFs(filesDir.absolutePath)
                 val freeGb = stat.availableBytes / 1024.0 / 1024.0 / 1024.0
                 val totalGb = stat.totalBytes / 1024.0 / 1024.0 / 1024.0
-                binding.tileDisk.text = String.format(Locale.US, "%.1f GB", freeGb)
+                binding.tileDisk.text = getString(R.string.unit_gb_fmt, String.format(Locale.getDefault(), "%.1f", freeGb))
                 binding.tileDiskSub.text =
-                    getString(R.string.disk_free_of, String.format(Locale.US, "%.0f", totalGb))
+                    getString(R.string.disk_free_of, String.format(Locale.getDefault(), "%.0f", totalGb))
                 val usedPct = if (totalGb > 0) (((totalGb - freeGb) * 100) / totalGb).toInt().coerceIn(0, 100) else 0
                 binding.diskBar.progress = usedPct
             } catch (_: Exception) {

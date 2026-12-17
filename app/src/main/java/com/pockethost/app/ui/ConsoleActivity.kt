@@ -798,6 +798,11 @@ class ConsoleActivity : AppCompatActivity() {
                             workDir = EmbeddedPaths.resolveWorkDir(this@ConsoleActivity, it.id, uriStr)
                             binding.tvServerName.text = it.name
                             prompt = buildPrompt(it)
+                            // ESC/CTRL/PGUP... are for the Linux shell; a Minecraft
+                            // console only takes commands, so give the log the room.
+                            binding.extraKeysPanel.visibility =
+                                if (it.type == com.pockethost.core.model.ServerType.MINECRAFT) android.view.View.GONE
+                                else android.view.View.VISIBLE
                             try {
                                 binding.promptView.text = prompt.ifEmpty { "$ " }
                                 binding.promptView.setTextColor(promptColor)

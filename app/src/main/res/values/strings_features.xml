@@ -27,7 +27,7 @@
     <string name="restore_done">Restored %1$s</string>
     <string name="restore_failed">Restore failed: %1$s</string>
     <string name="copied">Copied: %1$s</string>
-    <string name="schedule_title">Schedule - %1$s</string>
+    <string name="schedule_title">Schedule · %1$s</string>
     <string name="schedule_backup_label">Automatic backup (while running)</string>
     <string name="schedule_restart_label">Scheduled restart (players are warned 1 min before)</string>
     <string name="schedule_off">Off</string>

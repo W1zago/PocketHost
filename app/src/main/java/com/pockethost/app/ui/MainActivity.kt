@@ -403,7 +403,6 @@ class MainActivity : AppCompatActivity() {
             )?.setBackgroundResource(android.R.color.transparent)
         } catch (_: Exception) {}
         view.findViewById<android.view.View>(R.id.sheetClose).setOnClickListener { dialog.dismiss() }
-        view.findViewById<android.view.View>(R.id.btnDismiss).setOnClickListener { dialog.dismiss() }
         view.findViewById<android.view.View>(R.id.optionMinecraft).setOnClickListener {
             dialog.dismiss()
             navigateToServerCreation(ServerType.MINECRAFT)

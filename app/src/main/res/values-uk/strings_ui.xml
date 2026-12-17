@@ -232,4 +232,9 @@
     <string name="cs_port_free">Порт %1$d вільний</string>
     <string name="cs_port_busy">Порт %1$d зайнятий</string>
     <string name="cs_location_free">Місце: %1$s, вільно %2$s (змінити)</string>
+    <string name="unit_mb_fmt">%1$s МБ</string>
+    <string name="unit_gb_fmt">%1$s ГБ</string>
+    <string name="ram_slider_min">128 МБ</string>
+    <string name="ram_slider_max">3072 МБ</string>
+    <string name="bound_all_networks">%1$d · усі мережі</string>
 </resources>

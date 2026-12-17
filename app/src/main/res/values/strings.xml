@@ -78,7 +78,7 @@
     <string name="ui_search_files">Search files…</string>
     <string name="ui_name">Name</string>
     <string name="ui_select_this_folder">Select this folder</string>
-    <string name="ui_proot_on_device_servers">PRoot • on-device servers</string>
+    <string name="ui_proot_on_device_servers">Servers on this phone</string>
     <string name="ui_0_0_alive">0/0 Alive</string>
     <string name="ui_filter_by_name_port_or_type">Filter by name, port, or type…</string>
     <string name="ui_clear_filter_search">Clear filter search</string>
@@ -105,7 +105,7 @@
     <string name="ui_local_gateway_ip_and_port">LOCAL GATEWAY IP &amp; PORT</string>
     <string name="ui_copy">Copy</string>
     <string name="ui_bound_socket">Bound Socket</string>
-    <string name="ui_shared_config">Shared Config</string>
+    <string name="ui_shared_config">Game settings</string>
     <string name="ui_ubuntu_22_04_proot">Ubuntu 22.04 (proot)</string>
     <string name="ui_download_ubuntu_30mb">Download Ubuntu (~30MB)</string>
     <string name="ui_full_user_space_ubuntu_with_apt_without_">Full user-space Ubuntu with apt. Without it the server runs the built-in shell. Start also downloads automatically. Essential packages (python3, nodejs, git...) install in background on first start.</string>
@@ -113,7 +113,7 @@
     <string name="ui_requires_confirmation">Requires confirmation</string>
     <string name="ui_create_instance">CREATE INSTANCE</string>
     <string name="ui_dismiss">Dismiss</string>
-    <string name="ui_isolated_proot_containers_running_on_dev">Isolated PRoot containers running on-device. Pick a runtime to configure.</string>
+    <string name="ui_isolated_proot_containers_running_on_dev">The server runs right on this phone. Pick a type.</string>
     <string name="ui_minecraft_server">MINECRAFT SERVER</string>
     <string name="ui_java_21_port_25565">Java 21 · port 25565</string>
     <string name="ui_paper_purpur_fabric_spigot">Paper / Purpur / Fabric / Vanilla</string>
