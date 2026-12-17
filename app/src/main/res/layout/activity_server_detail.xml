@@ -286,6 +286,11 @@
                         android:textSize="12sp"
                         android:textColor="@color/error"
                         android:fontFamily="@font/jetbrains_mono_family"
+                        android:maxLines="3"
+                        android:ellipsize="end"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:visibility="gone" />
 
                 </LinearLayout>

@@ -193,4 +193,5 @@
         <item quantity="many">%d елементів</item>
         <item quantity="other">%d елементи</item>
     </plurals>
+    <string name="error_banner">Помилка · відкрити консоль ›\n%1$s</string>
 </resources>

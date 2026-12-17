@@ -189,4 +189,5 @@
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
     </plurals>
+    <string name="error_banner">Error · open the console ›\n%1$s</string>
 </resources>

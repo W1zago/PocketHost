@@ -105,6 +105,7 @@ class ServerDetailActivity : AppCompatActivity() {
         binding.btnRestart.setOnClickListener { restartServer() }
         binding.btnConsole.setOnClickListener { openConsole() }
         binding.btnFiles.setOnClickListener { openFileManager() }
+        binding.tvErrorMessage.setOnClickListener { openConsole() }
         binding.btnDelete.setOnClickListener { deleteServer() }
         binding.btnCopyAddress.setOnClickListener { copyBindAddress() }
         binding.btnCopyGateway.setOnClickListener { copyBindAddress() }
@@ -315,6 +316,44 @@ class ServerDetailActivity : AppCompatActivity() {
         }
     }
 
+    // Error banner on the hero card. It used to show the last line that merely
+    // contained "error"/"failed" and never went away, so harmless WARNs (spark's
+    // async-profiler) and stack-trace lines like "ignoreErrors" sat there as if
+    // the server were broken. Now: only real ERROR/FATAL lines from the current
+    // run, shortened, hidden once the server is stopped normally.
+    private var lastErrorLine: String? = null
+    private var lastSeenStatus: ServerStatus? = null
+
+    /** App lines: "[12:00:00] ERROR: msg". Paper: "[12:00:00 ERROR]: msg". Vanilla: "[..] [Server thread/ERROR]: msg". */
+    private val appErrorRe = Regex("""^\[[^\]]*\]\s*ERROR:\s*(.+)$""")
+    private val mcErrorRe = Regex("""\[[^\]]*\b(?:ERROR|FATAL|SEVERE)\]:\s*(.+)$""")
+    private val runStartRe = Regex("""^\[[^\]]*\]\s*Start:|Starting minecraft server version""")
+
+    /** Returns true when the banner text changed. */
+    private fun scanForErrors(chunk: String): Boolean {
+        val before = lastErrorLine
+        for (line in chunk.lineSequence()) {
+            if (runStartRe.containsMatchIn(line)) { lastErrorLine = null; continue }
+            val msg = appErrorRe.find(line)?.groupValues?.get(1)
+                ?: mcErrorRe.find(line)?.groupValues?.get(1)
+                ?: continue
+            lastErrorLine = msg.trim()
+        }
+        return before != lastErrorLine
+    }
+
+    private fun renderErrorBanner() {
+        val status = currentServer?.status
+        val active = status == ServerStatus.RUNNING || status == ServerStatus.STARTING || status == ServerStatus.ERROR
+        val msg = lastErrorLine
+        if (active && !msg.isNullOrBlank()) {
+            binding.tvErrorMessage.text = getString(R.string.error_banner, msg)
+            binding.tvErrorMessage.visibility = View.VISIBLE
+        } else {
+            binding.tvErrorMessage.visibility = View.GONE
+        }
+    }
+
     private fun observeLogFile(logFile: File) {
         lifecycleScope.launch {
             // Tail of last 16KB so the error banner sees history too, like ConsoleActivity.
@@ -344,14 +383,7 @@ class ServerDetailActivity : AppCompatActivity() {
                                     String(buf, 0, total)
                                 }
                             } catch (_: Exception) { "" }
-                            if (newContent.contains("Error", ignoreCase = true) || newContent.contains("Failed", ignoreCase = true)) {
-                                runOnUiThread {
-                                    binding.tvErrorMessage.text = newContent.lines().lastOrNull {
-                                        it.contains("Error", ignoreCase = true) || it.contains("Failed", ignoreCase = true)
-                                    } ?: ""
-                                    binding.tvErrorMessage.visibility = View.VISIBLE
-                                }
-                            }
+                            if (scanForErrors(newContent)) runOnUiThread { renderErrorBanner() }
                             offset = currentLength
                         }
                     }
@@ -367,6 +399,10 @@ class ServerDetailActivity : AppCompatActivity() {
     private fun updateUI(server: Server) {
         Log.d(TAG, "updateUI ${server.status}")
         currentServer = server
+        // A new run starts with a clean banner.
+        if (server.status == ServerStatus.STARTING && lastSeenStatus != ServerStatus.STARTING) lastErrorLine = null
+        lastSeenStatus = server.status
+        renderErrorBanner()
         binding.apply {
             serverName.text = server.name
             // Subtitle from REAL config: loader + version (design), never fake.
