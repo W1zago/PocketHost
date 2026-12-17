@@ -102,7 +102,7 @@
     <string name="ui_ok">OK</string>
     <string name="ui_on_a_stopped_server_applies_immediately_">На зупиненому сервері діє одразу, на запущеному — після перезапуску.</string>
     <string name="ui_paper_purpur_fabric">Paper / Purpur / Fabric</string>
-    <string name="ui_paper_purpur_fabric_spigot">Paper / Purpur / Fabric / Spigot</string>
+    <string name="ui_paper_purpur_fabric_spigot">Paper / Purpur / Fabric / Vanilla</string>
     <string name="ui_players">Гравці…</string>
     <string name="ui_pockethost_core_proot_containerized">PocketHost Core • контейнери PRoot</string>
     <string name="ui_poll_every_2s">оновлення кожні 2 с</string>

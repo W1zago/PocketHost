@@ -33,57 +33,14 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <!-- Header pill -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_search"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_box"
-                        android:gravity="center"
-                        android:text="＋"
-                        android:textSize="20sp"
-                        android:textColor="@color/primary" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="12dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ui_new_server"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/on_surface" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ui_pockethost_core_proot_containerized"
-                            android:textSize="11sp"
-                            android:textColor="@color/on_surface_variant" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
                 <!-- Section 1: runtime selector (real backend types only) -->
                 <LinearLayout
+                    android:id="@+id/runtimeHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="20dp">
+                    android:layout_marginBottom="4dp">
 
                     <TextView
                         android:layout_width="0dp"
@@ -276,7 +233,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="8dp"
                     android:background="@drawable/bg_section_card"
                     android:padding="16dp">
 
@@ -302,22 +259,12 @@
 
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <TextView
-                        android:id="@+id/tvPortStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/ui_assigned_listen_port"
-                        android:textSize="11sp"
-                        android:textColor="@color/on_surface_variant"
-                        android:fontFamily="@font/jetbrains_mono_family" />
-
                     <LinearLayout
                         android:id="@+id/portRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginTop="4dp">
+                        android:layout_marginTop="12dp">
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="0dp"
@@ -352,10 +299,22 @@
 
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/tvPortStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:visibility="gone"
+                        android:textSize="11sp"
+                        android:textColor="@color/on_surface_variant"
+                        android:fontFamily="@font/jetbrains_mono_family" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:id="@+id/workingDirLayout"
                         android:layout_marginTop="12dp"
+                        android:visibility="gone"
                         android:hint="@string/ui_working_directory">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -380,6 +339,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:visibility="gone"
                         android:hint="@string/ui_start_command">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -495,6 +455,14 @@
 
                     </LinearLayout>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnUseMaxResources"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/ui_use_maximum_resources"
+                        style="@style/PocketHost.Button.Tonal" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -525,11 +493,24 @@
 
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <TextView
+                        android:id="@+id/tvLoaderHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:padding="12dp"
+                        android:background="@drawable/bg_notice_warning"
+                        android:textSize="12sp"
+                        android:textColor="@color/badge_warning_fg"
+                        android:visibility="gone" />
+
+                    <!-- Exact values for the backend; the RAM slider above is the UI. -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginTop="12dp">
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone">
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="0dp"
@@ -564,13 +545,6 @@
 
                     </LinearLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnUseMaxResources"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/ui_use_maximum_resources"
-                        style="@style/PocketHost.Button.Tonal" />
 
                     <!-- Shared component: same Allow cracked + View distance as Server Detail -->
                     <include

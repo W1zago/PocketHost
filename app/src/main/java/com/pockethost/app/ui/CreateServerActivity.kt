@@ -121,6 +121,10 @@ class CreateServerActivity : AppCompatActivity() {
                 selectedServerType = ServerType.valueOf(typeName)
             } catch (_: Exception) {}
             selectRuntime(selectedServerType)
+            // The type was picked in the "Create server" sheet - do not ask again.
+            binding.runtimeHeader.visibility = View.GONE
+            binding.cardMinecraft.visibility = View.GONE
+            binding.cardUbuntu.visibility = View.GONE
         }
 
         // Built-in terminal generates the command itself - use text (not hint)
@@ -171,9 +175,10 @@ class CreateServerActivity : AppCompatActivity() {
     }
 
     private fun setupMinecraftSettings() {
+        val j21 = getString(R.string.cs_java21_suffix)
         val versions = listOf(
-            "1.21.4 (Java 21, auto)", "1.21.3 (Java 21, auto)", "1.21.1 (Java 21, auto)", "1.21 (Java 21, auto)",
-            "1.20.6 (Java 21, auto)", "1.20.4", "1.20.2", "1.20.1", "1.20",
+            "1.21.4 $j21", "1.21.3 $j21", "1.21.1 $j21", "1.21 $j21",
+            "1.20.6 $j21", "1.20.4", "1.20.2", "1.20.1", "1.20",
             "1.19.4", "1.19.3", "1.19.2", "1.19",
             "1.18.2", "1.18.1", "1.18",
             "1.17.1", "1.17",
@@ -181,15 +186,20 @@ class CreateServerActivity : AppCompatActivity() {
         )
         val verAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, versions)
         binding.spinnerMinecraftVersion.setAdapter(verAdapter)
-        // Default 1.20.4: runs on the bundled JRE 17 (no extra download).
-        // 1.20.5+ needs Java 21, fetched automatically on first Start
-        // (EmbeddedBootstrap.ensureJre21) - labelled in the list.
-        binding.spinnerMinecraftVersion.setText("1.20.4", false)
+        // Default: the newest version, the one current clients run. It needs
+        // Java 21, fetched automatically on the first start (~29 MB,
+        // EmbeddedBootstrap.ensureJre21); older versions use the bundled JRE 17.
+        binding.spinnerMinecraftVersion.setText(versions.first(), false)
 
-        val loaders = MinecraftLoader.entries.map { it.name }
-        val loaderAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, loaders)
+        val loaderAdapter = ArrayAdapter(
+            this, android.R.layout.simple_dropdown_item_1line, LOADER_ORDER.map { loaderLabel(it) }
+        )
         binding.spinnerMinecraftLoader.setAdapter(loaderAdapter)
-        binding.spinnerMinecraftLoader.setText(MinecraftLoader.PAPER.name, false)
+        binding.spinnerMinecraftLoader.setText(loaderLabel(MinecraftLoader.PAPER), false)
+        binding.spinnerMinecraftLoader.setOnItemClickListener { _, _, pos, _ -> showLoaderHint(LOADER_ORDER[pos]) }
+
+        // Create form: the "applies after restart" note is about existing servers.
+        binding.mcSettings.tvSettingsHint.visibility = View.GONE
 
         // Live render distance: live caption under the slider
         binding.mcSettings.tvViewDistance.text = viewDistanceLabel(binding.mcSettings.sliderViewDistance.value.toInt())
@@ -264,6 +274,8 @@ class CreateServerActivity : AppCompatActivity() {
             syncingRam = true
             try {
                 binding.etMaxMemory.setText(value.toInt().toString())
+                // Min heap is not shown any more: keep it at half of max.
+                binding.etMinMemory.setText((value.toInt() / 2).coerceAtLeast(128).toString())
                 binding.tvRamValue.text = "${value.toInt()} MB"
             } finally {
                 syncingRam = false
@@ -294,22 +306,24 @@ class CreateServerActivity : AppCompatActivity() {
         binding.btnVerifyPort.setOnClickListener {
             val port = binding.etPort.text?.toString()?.trim()?.toIntOrNull()
             if (port == null || port !in 1..65535) {
+                binding.tvPortStatus.visibility = View.VISIBLE
                 binding.tvPortStatus.text = getString(R.string.cs_bad_port_range)
                 binding.tvPortStatus.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, com.pockethost.app.R.color.badge_error_fg)
                 )
                 return@setOnClickListener
             }
+            binding.tvPortStatus.visibility = View.VISIBLE
             val free = try {
                 com.pockethost.core.util.NetworkUtils.isPortAvailable(port)
             } catch (_: Exception) { true }
             if (free) {
-                binding.tvPortStatus.text = "Port $port available"
+                binding.tvPortStatus.text = getString(R.string.cs_port_free, port)
                 binding.tvPortStatus.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, com.pockethost.app.R.color.tertiary)
                 )
             } else {
-                binding.tvPortStatus.text = "Port $port is in use"
+                binding.tvPortStatus.text = getString(R.string.cs_port_busy, port)
                 binding.tvPortStatus.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, com.pockethost.app.R.color.badge_error_fg)
                 )
@@ -399,7 +413,11 @@ class CreateServerActivity : AppCompatActivity() {
             }
         }
         binding.etWorkingDir.setText(getString(R.string.cs_dir_free, rootText, freeText))
-        binding.btnBrowseDirectory.text = getString(R.string.cs_location, label)
+        // The app's own folders are an internal path nobody needs to read;
+        // show where + how much is free, and the path only for a picked folder.
+        binding.workingDirLayout.visibility =
+            if (selectedStorage == EmbeddedPaths.StorageKind.CUSTOM) View.VISIBLE else View.GONE
+        binding.btnBrowseDirectory.text = getString(R.string.cs_location_free, label, freeText)
     }
 
     private fun freeOfPath(path: String): Long {
@@ -564,7 +582,7 @@ class CreateServerActivity : AppCompatActivity() {
         binding.minecraftSettings.visibility = if (isMinecraft) View.VISIBLE else View.GONE
         // No listener port for Ubuntu: hide the whole row, keep stored default 22.
         binding.portRow.visibility = if (isMinecraft) View.VISIBLE else View.GONE
-        binding.tvPortStatus.visibility = if (isMinecraft) View.VISIBLE else View.GONE
+        if (!isMinecraft) binding.tvPortStatus.visibility = View.GONE
     }
 
     private fun updateDefaultValues() {
@@ -619,14 +637,14 @@ class CreateServerActivity : AppCompatActivity() {
             Snackbar.make(binding.root, getString(R.string.cs_accept_eula), Snackbar.LENGTH_SHORT).show(); return
         }
         if (selectedServerType == ServerType.MINECRAFT) {
-            val loaderName = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "PAPER" }
-            val loader = try { MinecraftLoader.valueOf(loaderName) } catch (_: Exception) { MinecraftLoader.PAPER }
-            val rawVersion = try { binding.spinnerMinecraftVersion.text.toString() } catch (_: Exception) { "1.20.4" }
+            val loaderText = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "" }
+            val loader = loaderFromLabel(loaderText)
+            val rawVersion = try { binding.spinnerMinecraftVersion.text.toString() } catch (_: Exception) { "1.21.4" }
             val version = parseMinecraftVersion(rawVersion)
-            if (loader == MinecraftLoader.SPIGOT || loader == MinecraftLoader.BUKKIT || loader == MinecraftLoader.FORGE || loader == MinecraftLoader.NEOFORGE) {
+            if (needsOwnJar(loader)) {
                 AlertDialog.Builder(this)
                     .setTitle(getString(R.string.cs_manual_title))
-                    .setMessage(getString(R.string.cs_manual_msg, loaderName, manualJarFor(loader)))
+                    .setMessage(getString(R.string.cs_manual_msg, loaderName(loader), manualJarFor(loader)))
                     .setPositiveButton(getString(R.string.cs_continue)) { _, _ -> proceedCreateMinecraft(name, port) }
                     .setNegativeButton(getString(R.string.ui_cancel)) { d, _ -> d.dismiss() }
                     .show()
@@ -643,7 +661,7 @@ class CreateServerActivity : AppCompatActivity() {
 
     /** Strips UI suffixes like "1.21.4 (needs JRE 21)" -> "1.21.4". */
     private fun parseMinecraftVersion(raw: String): String =
-        raw.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.20.4" }
+        raw.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.21.4" }
 
     private fun needsJava21(version: String): Boolean {
         return try {
@@ -654,6 +672,39 @@ class CreateServerActivity : AppCompatActivity() {
             val patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
             if (major > 1) true else if (minor > 20) true else minor == 20 && patch >= 5
         } catch (_: Exception) { false }
+    }
+
+    /** Cores PocketHost downloads itself first, then the ones that need your own jar. */
+    private val LOADER_ORDER = listOf(
+        MinecraftLoader.PAPER, MinecraftLoader.PURPUR, MinecraftLoader.FABRIC, MinecraftLoader.VANILLA,
+        MinecraftLoader.SPIGOT, MinecraftLoader.BUKKIT, MinecraftLoader.FORGE, MinecraftLoader.NEOFORGE
+    )
+
+    private fun needsOwnJar(loader: MinecraftLoader) = loader == MinecraftLoader.SPIGOT ||
+        loader == MinecraftLoader.BUKKIT || loader == MinecraftLoader.FORGE || loader == MinecraftLoader.NEOFORGE
+
+    private fun loaderName(loader: MinecraftLoader): String = when (loader) {
+        MinecraftLoader.PAPER -> "Paper"
+        MinecraftLoader.PURPUR -> "Purpur"
+        MinecraftLoader.FABRIC -> "Fabric"
+        MinecraftLoader.VANILLA -> "Vanilla"
+        MinecraftLoader.SPIGOT -> "Spigot"
+        MinecraftLoader.BUKKIT -> "CraftBukkit"
+        MinecraftLoader.FORGE -> "Forge"
+        MinecraftLoader.NEOFORGE -> "NeoForge"
+    }
+
+    private fun loaderLabel(loader: MinecraftLoader): String =
+        if (needsOwnJar(loader)) getString(R.string.cs_loader_own_jar, loaderName(loader)) else loaderName(loader)
+
+    private fun loaderFromLabel(label: String): MinecraftLoader =
+        LOADER_ORDER.firstOrNull { loaderLabel(it) == label } ?: MinecraftLoader.PAPER
+
+    private fun showLoaderHint(loader: MinecraftLoader) {
+        binding.tvLoaderHint.visibility = if (needsOwnJar(loader)) View.VISIBLE else View.GONE
+        if (needsOwnJar(loader)) {
+            binding.tvLoaderHint.text = getString(R.string.cs_loader_hint, loaderName(loader), manualJarFor(loader))
+        }
     }
 
     private fun manualJarFor(loader: MinecraftLoader): String = when (loader) {
@@ -667,9 +718,9 @@ class CreateServerActivity : AppCompatActivity() {
     private fun proceedCreateMinecraft(name: String, port: Int) {
         val maxMemory = binding.etMaxMemory.text.toString().toIntOrNull()?.coerceIn(128, 3072) ?: 1024
         val minMemory = binding.etMinMemory.text.toString().toIntOrNull()?.coerceIn(128, 3072) ?: 512
-        val version = parseMinecraftVersion(try { binding.spinnerMinecraftVersion.text.toString() } catch (_: Exception) { "1.20.4" })
-        val loaderName = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "PAPER" }
-        val loader = try { MinecraftLoader.valueOf(loaderName) } catch (_: Exception) { MinecraftLoader.PAPER }
+        val version = parseMinecraftVersion(try { binding.spinnerMinecraftVersion.text.toString() } catch (_: Exception) { "1.21.4" })
+        val loaderText = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "" }
+        val loader = loaderFromLabel(loaderText)
 
         // Cracked = license check disabled (online-mode=false).
         // Render distance 2..32 chunks, default 10.
@@ -804,7 +855,7 @@ class CreateServerActivity : AppCompatActivity() {
     private suspend fun provisionInternal(server: Server, dir: File, log: (String) -> Unit): Boolean {
         return try {
             val rawVersion = server.config.minecraftVersion ?: "1.20.4"
-            val version = rawVersion.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.20.4" }
+            val version = rawVersion.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.21.4" }
             val loader = server.config.minecraftLoader ?: MinecraftLoader.PAPER
             val manager = com.pockethost.plugins.minecraft.MinecraftServerManager(dir.parent ?: dir.absolutePath)
             manager.provisionIfNeeded(dir.absolutePath, version, loader, server.config.maxMemory, server.config.minMemory, server.port, server.config.eulaAccepted == true, log)

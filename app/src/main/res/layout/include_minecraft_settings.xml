@@ -102,7 +102,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/ui_16_default"
+                android:text=""
                 android:textAlignment="center"
                 android:textSize="10sp"
                 android:textColor="@color/on_surface_variant"

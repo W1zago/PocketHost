@@ -116,7 +116,7 @@
     <string name="ui_isolated_proot_containers_running_on_dev">Isolated PRoot containers running on-device. Pick a runtime to configure.</string>
     <string name="ui_minecraft_server">MINECRAFT SERVER</string>
     <string name="ui_java_21_port_25565">Java 21 · port 25565</string>
-    <string name="ui_paper_purpur_fabric_spigot">Paper / Purpur / Fabric / Spigot</string>
+    <string name="ui_paper_purpur_fabric_spigot">Paper / Purpur / Fabric / Vanilla</string>
     <string name="ui_linux_server_2">LINUX SERVER</string>
     <string name="ui_22_04_lts_rootless_sandbox">22.04 LTS · rootless sandbox</string>
     <string name="ui_apt_ssh_python_node">apt · SSH · Python · Node</string>

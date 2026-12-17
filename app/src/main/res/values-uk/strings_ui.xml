@@ -132,7 +132,7 @@
     <string name="cs_bad_port">Неправильний порт</string>
     <string name="cs_accept_eula">Прийми Minecraft EULA, щоб створити сервер</string>
     <string name="cs_manual_title">Потрібне ручне встановлення</string>
-    <string name="cs_manual_msg">%1$s не можна завантажити автоматично (потрібен встановлювач або BuildTools).\n\nПісля створення сервера поклади %2$s у нього через «Файли».\nPAPER, PURPUR, VANILLA і FABRIC завантажуються автоматично.\n\nПродовжити з %1$s?</string>
+    <string name="cs_manual_msg">%1$s не можна завантажити автоматично (потрібен встановлювач або BuildTools).\n\nПісля створення сервера поклади %2$s у нього через «Файли».\nPaper, Purpur, Fabric і Vanilla завантажуються автоматично.\n\nПродовжити з %1$s?</string>
     <string name="cs_continue">Продовжити</string>
     <string name="cs_creating">Створюю…</string>
     <string name="cs_created_mc">Сервер «%1$s» створено (%2$s, %3$s)</string>
@@ -226,4 +226,10 @@
     <string name="pl_done">%1$s: %2$s</string>
     <string name="pl_whitelist_on">Білий список увімкнено</string>
     <string name="pl_whitelist_off">Білий список вимкнено</string>
+    <string name="cs_java21_suffix">· Java 21</string>
+    <string name="cs_loader_own_jar">%1$s — потрібен свій jar</string>
+    <string name="cs_loader_hint">%1$s PocketHost не завантажує сам. Після створення поклади %2$s у папку сервера через «Файли» і тоді запускай.</string>
+    <string name="cs_port_free">Порт %1$d вільний</string>
+    <string name="cs_port_busy">Порт %1$d зайнятий</string>
+    <string name="cs_location_free">Місце: %1$s, вільно %2$s (змінити)</string>
 </resources>

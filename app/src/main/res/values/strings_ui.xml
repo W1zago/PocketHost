@@ -132,7 +132,7 @@
     <string name="cs_bad_port">Invalid port</string>
     <string name="cs_accept_eula">Accept the Minecraft EULA to create the server</string>
     <string name="cs_manual_title">Manual install needed</string>
-    <string name="cs_manual_msg">%1$s cannot be downloaded automatically (it needs an installer or BuildTools).\n\nAfter creating the server, put %2$s in it through Files.\nPAPER, PURPUR, VANILLA and FABRIC download automatically.\n\nContinue with %1$s?</string>
+    <string name="cs_manual_msg">%1$s cannot be downloaded automatically (it needs an installer or BuildTools).\n\nAfter creating the server, put %2$s in it through Files.\nPaper, Purpur, Fabric and Vanilla download automatically.\n\nContinue with %1$s?</string>
     <string name="cs_continue">Continue</string>
     <string name="cs_creating">Creating…</string>
     <string name="cs_created_mc">Server \"%1$s\" created (%2$s, %3$s)</string>
@@ -222,4 +222,10 @@
     <string name="pl_done">%1$s: %2$s</string>
     <string name="pl_whitelist_on">Whitelist on</string>
     <string name="pl_whitelist_off">Whitelist off</string>
+    <string name="cs_java21_suffix">· Java 21</string>
+    <string name="cs_loader_own_jar">%1$s — needs your jar</string>
+    <string name="cs_loader_hint">PocketHost cannot download %1$s. After creating the server, put %2$s into its folder via Files, then start it.</string>
+    <string name="cs_port_free">Port %1$d is free</string>
+    <string name="cs_port_busy">Port %1$d is in use</string>
+    <string name="cs_location_free">Location: %1$s, %2$s free (change)</string>
 </resources>
