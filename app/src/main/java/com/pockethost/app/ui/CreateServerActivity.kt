@@ -132,7 +132,7 @@ class CreateServerActivity : AppCompatActivity() {
     private fun setupToolbar() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = "Create Server"
+        supportActionBar?.title = getString(com.pockethost.app.R.string.title_create_server)
     }
 
     /** Runtime selector cards - same visual language as design, but only REAL backend types. */
@@ -632,7 +632,7 @@ class CreateServerActivity : AppCompatActivity() {
                 return
             }
             if (needsJava21(version)) {
-                android.widget.Toast.makeText(this, "Minecraft $version uses Java 21 - downloaded automatically on first Start (~29 MB)", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this, getString(com.pockethost.app.R.string.java21_auto, version), android.widget.Toast.LENGTH_LONG).show()
             }
             proceedCreateMinecraft(name, port)
         } else {

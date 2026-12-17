@@ -60,27 +60,27 @@ class ServerAdapter(
                 val dotDrawable: android.graphics.drawable.Drawable?
                 when (server.status) {
                     ServerStatus.RUNNING -> {
-                        serverStatus.text = "Running"
+                        serverStatus.text = ctx.getString(com.pockethost.app.R.string.running)
                         labelFg = androidx.core.content.ContextCompat.getColor(ctx, com.pockethost.app.R.color.badge_running_fg)
                         dotDrawable = androidx.core.content.ContextCompat.getDrawable(ctx, com.pockethost.app.R.drawable.bg_dot_running)
                     }
                     ServerStatus.STARTING -> {
-                        serverStatus.text = "Starting"
+                        serverStatus.text = ctx.getString(com.pockethost.app.R.string.status_starting)
                         labelFg = androidx.core.content.ContextCompat.getColor(ctx, com.pockethost.app.R.color.badge_warning_fg)
                         dotDrawable = androidx.core.content.ContextCompat.getDrawable(ctx, com.pockethost.app.R.drawable.bg_dot_warning)
                     }
                     ServerStatus.STOPPING -> {
-                        serverStatus.text = "Stopping"
+                        serverStatus.text = ctx.getString(com.pockethost.app.R.string.status_stopping)
                         labelFg = androidx.core.content.ContextCompat.getColor(ctx, com.pockethost.app.R.color.badge_warning_fg)
                         dotDrawable = androidx.core.content.ContextCompat.getDrawable(ctx, com.pockethost.app.R.drawable.bg_dot_warning)
                     }
                     ServerStatus.ERROR -> {
-                        serverStatus.text = "Error"
+                        serverStatus.text = ctx.getString(com.pockethost.app.R.string.error)
                         labelFg = androidx.core.content.ContextCompat.getColor(ctx, com.pockethost.app.R.color.badge_error_fg)
                         dotDrawable = androidx.core.content.ContextCompat.getDrawable(ctx, com.pockethost.app.R.drawable.bg_dot_error)
                     }
                     else -> {
-                        serverStatus.text = "Stopped"
+                        serverStatus.text = ctx.getString(com.pockethost.app.R.string.stopped)
                         labelFg = androidx.core.content.ContextCompat.getColor(ctx, com.pockethost.app.R.color.badge_idle_fg)
                         dotDrawable = androidx.core.content.ContextCompat.getDrawable(ctx, com.pockethost.app.R.drawable.bg_dot_idle)
                     }
@@ -108,7 +108,7 @@ class ServerAdapter(
                     val dateFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
                     serverLastStarted.text = dateFormat.format(Date(lastStarted))
                 } else {
-                    serverLastStarted.text = "Never"
+                    serverLastStarted.text = itemView.context.getString(com.pockethost.app.R.string.never)
                 }
 
                 root.setOnClickListener {
@@ -142,16 +142,8 @@ class ServerAdapter(
             }
         }
 
-        private fun formatUptime(millis: Long): String {
-            if (millis < 0) return "—"
-            val minutes = millis / 60000
-            if (minutes < 1) return "just now"
-            if (minutes < 60) return "${minutes}m"
-            val hours = minutes / 60
-            if (hours < 24) return "${hours}h ${minutes % 60}m"
-            val days = hours / 24
-            return "${days}d ${hours % 24}h"
-        }
+        private fun formatUptime(millis: Long): String =
+            com.pockethost.app.ui.UptimeFormat.format(itemView.context, millis)
     }
 
     private class ServerDiffCallback : DiffUtil.ItemCallback<Server>() {

@@ -343,8 +343,12 @@ object EmbeddedBootstrap {
                 // Published SHA256 per .deb from the Termux index (null = index unreachable).
                 val termuxIndex = EmbeddedUbuntu.termuxPackagesUrl()?.let { fetchText(it) }
                 var idx = 0
-                for ((fileName, url) in debs) {
+                for ((fileName, pinnedUrl) in debs) {
                     idx++
+                    // Termux drops old versions from the pool (the pinned proot
+                    // went 404): take the current file from the index, pinned
+                    // URL only when the index is unreachable.
+                    val url = termuxIndex?.let { resolveDebUrl(it, pinnedUrl) } ?: pinnedUrl
                     val tmp = File(toolsDir, fileName)
                     if (tmp.exists() && !looksLikeDeb(tmp)) {
                         log("Cached $fileName is damaged, re-downloading...")
@@ -659,6 +663,29 @@ object EmbeddedBootstrap {
         }
         log("${deb.name}: SHA256 verified.")
         return true
+    }
+
+    /**
+     * Current URL of the package behind [pinnedUrl] (".../proot_5.1.107.96_aarch64.deb"
+     * -> package "proot") according to the Packages [index]; null if not listed.
+     */
+    internal fun resolveDebUrl(index: String, pinnedUrl: String): String? {
+        val pool = EmbeddedUbuntu.poolPath(pinnedUrl)
+        val base = pinnedUrl.removeSuffix(pool)
+        val pkg = pool.substringAfterLast('/').substringBefore('_')
+        if (pkg.isEmpty()) return null
+        for (stanza in index.split(Regex("\r?\n\r?\n"))) {
+            var name: String? = null
+            var file: String? = null
+            for (line in stanza.lineSequence()) {
+                when {
+                    line.startsWith("Package:") -> name = line.substringAfter(':').trim()
+                    line.startsWith("Filename:") -> file = line.substringAfter(':').trim()
+                }
+            }
+            if (name == pkg && !file.isNullOrBlank()) return base + file
+        }
+        return null
     }
 
     /** SHA256 of the stanza whose `Filename:` is [poolPath] in a Debian Packages index. */

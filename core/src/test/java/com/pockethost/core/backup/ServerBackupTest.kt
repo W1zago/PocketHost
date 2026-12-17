@@ -47,6 +47,32 @@ class ServerBackupTest {
     }
 
     @Test
+    fun launcherDownloadsAndServerJarLeftOut() {
+        val dir = server()
+        try {
+            File(dir, "libraries/org/x").mkdirs()
+            File(dir, "libraries/org/x/lib.jar").writeText("lib")
+            File(dir, "versions/1.21.4").mkdirs()
+            File(dir, "versions/1.21.4/paper.jar").writeText("v")
+            File(dir, "plugins/.paper-remapped").mkdirs()
+            File(dir, "plugins/.paper-remapped/p.jar").writeText("cache")
+            File(dir, "plugins/MyPlugin.jar").writeText("plugin")
+            File(dir, "mods").mkdirs()
+            File(dir, "mods/mod.jar").writeText("mod")
+            val names = ZipFile(ServerBackup.create(dir)).use { z -> z.entries().toList().map { it.name } }
+            assertFalse(names.any { it.startsWith("libraries") })
+            assertFalse(names.any { it.startsWith("versions") })
+            assertFalse(names.any { it.startsWith("plugins/.paper-remapped") })
+            assertFalse("server jar is re-downloaded", names.contains("paper.jar"))
+            assertTrue("plugins are kept", names.contains("plugins/MyPlugin.jar"))
+            assertTrue("mods are kept", names.contains("mods/mod.jar"))
+            assertTrue(names.contains("world/level.dat"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun pruneKeepsNewest() {
         val dir = server()
         try {

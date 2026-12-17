@@ -22,7 +22,8 @@ import java.util.zip.ZipOutputStream
  * Pure JVM (no Android APIs) so it is unit-tested on the desktop.
  * - Symlinks are skipped, never followed (a link to shared storage must not
  *   pull the user's whole SD card into the zip).
- * - Logs, caches and older backups are left out.
+ * - Logs, caches, older backups, launcher-downloaded libraries/versions and
+ *   top-level server jars are left out (re-downloaded on start).
  * - Restore rejects entries escaping the server folder (zip-slip) and swaps
  *   whole top-level items (world/, plugins/, ...) so deleted chunks do not
  *   survive as a mix of old and new files.
@@ -33,8 +34,33 @@ object ServerBackup {
     const val DEFAULT_KEEP = 5
     private const val PREFIX = "backup-"
 
-    /** Top-level names never put into a backup. */
-    private val EXCLUDED_TOP = setOf(DIR_NAME, "logs", "cache", "crash-reports", "server.log", "serve.pid")
+    /**
+     * Top-level names never put into a backup: logs, caches and what the
+     * server launcher rebuilds or downloads on start (Paperclip/Fabric put
+     * ~100 MB into libraries/ and versions/). A backup is the world and the
+     * settings; restore leaves anything not in the zip untouched.
+     */
+    private val EXCLUDED_TOP = setOf(
+        DIR_NAME, "logs", "cache", "crash-reports", "server.log", "serve.pid",
+        "libraries", "versions", ".fabric", "tmp"
+    )
+
+    /** Deeper paths that are caches too (Paper's remapped plugin jars, ~30 MB). */
+    private val EXCLUDED_PATHS = setOf("plugins/.paper-remapped")
+
+    /**
+     * Server jars in the top folder (paper.jar, server.jar, ...) are left out:
+     * they are re-downloaded for the saved version and restore keeps the
+     * current one.
+     */
+    private fun isExcluded(rel: Path, isDir: Boolean): Boolean {
+        val name = entryName(rel)
+        if (rel.nameCount == 1) {
+            if (name in EXCLUDED_TOP) return true
+            if (!isDir && name.endsWith(".jar", ignoreCase = true)) return true
+        }
+        return name in EXCLUDED_PATHS
+    }
 
     fun backupsDir(serverDir: File): File = File(serverDir, DIR_NAME)
 
@@ -65,7 +91,7 @@ object ServerBackup {
                     override fun preVisitDirectory(d: Path, attrs: BasicFileAttributes): FileVisitResult {
                         if (d == root) return FileVisitResult.CONTINUE
                         val rel = root.relativize(d)
-                        if (rel.nameCount == 1 && rel.toString() in EXCLUDED_TOP) return FileVisitResult.SKIP_SUBTREE
+                        if (isExcluded(rel, isDir = true)) return FileVisitResult.SKIP_SUBTREE
                         zos.putNextEntry(ZipEntry(entryName(rel) + "/"))
                         zos.closeEntry()
                         return FileVisitResult.CONTINUE
@@ -75,7 +101,7 @@ object ServerBackup {
                         // Symlinks and special files arrive here (links are not followed).
                         if (!attrs.isRegularFile) return FileVisitResult.CONTINUE
                         val rel = root.relativize(f)
-                        if (rel.nameCount == 1 && rel.toString() in EXCLUDED_TOP) return FileVisitResult.CONTINUE
+                        if (isExcluded(rel, isDir = false)) return FileVisitResult.CONTINUE
                         try {
                             Files.newInputStream(f).use { input ->
                                 zos.putNextEntry(ZipEntry(entryName(rel)).apply { time = attrs.lastModifiedTime().toMillis() })

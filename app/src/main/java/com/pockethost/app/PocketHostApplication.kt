@@ -89,8 +89,8 @@ class PocketHostApplication : Application() {
             val notificationManager = getSystemService(NotificationManager::class.java)
             notificationManager.createNotificationChannel(channel)
             notificationManager.createNotificationChannel(
-                NotificationChannel(ALERTS_CHANNEL_ID, "Server alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "A server stopped unexpectedly or was restarted"
+                NotificationChannel(ALERTS_CHANNEL_ID, getString(R.string.alerts_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = getString(R.string.alerts_channel_desc)
                 }
             )
         }

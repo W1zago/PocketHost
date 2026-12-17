@@ -315,7 +315,7 @@ class ServerService : Service() {
         val rawVersion = server.config.minecraftVersion ?: "1.20.4"
         val version = rawVersion.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.20.4" }
         val loader = server.config.minecraftLoader
-        if (EmbeddedJava.minJavaForMinecraft(version) > 17) {
+        if (EmbeddedJava.minJavaForMinecraft(version) > 17 && !EmbeddedJava.bundledJava21Binary(this).exists()) {
             log(serverId, "NOTE: $version needs Java 21 - it is downloaded automatically on first start (~29 MB).")
         }
         // Busy port: when it is OUR live server - no-op, otherwise ERROR.
@@ -970,9 +970,8 @@ class ServerService : Service() {
         if (cfg.effectiveCrashAlerts) {
             notifyAlert(
                 server,
-                if (restart) "${server.name} crashed - restarting" else "${server.name} stopped unexpectedly",
-                if (restart) "Automatic restart after a crash. See the console for the cause."
-                else "Open the console to see what happened."
+                getString(if (restart) com.pockethost.app.R.string.alert_crashed_restarting else com.pockethost.app.R.string.alert_stopped, server.name),
+                getString(if (restart) com.pockethost.app.R.string.alert_restart_text else com.pockethost.app.R.string.alert_stopped_text)
             )
         }
         if (restart) {

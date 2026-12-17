@@ -93,7 +93,7 @@ class ServerDetailActivity : AppCompatActivity() {
     private fun setupToolbar() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = "Server Studio"
+        supportActionBar?.title = getString(R.string.title_server_studio)
     }
 
     private fun setupButtons() {
@@ -149,13 +149,13 @@ class ServerDetailActivity : AppCompatActivity() {
 
     private fun backupNow() {
         val server = currentServer ?: return
-        Toast.makeText(this, "Backing up ${server.name}...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.backup_started, server.name), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
             try {
                 val zip = com.pockethost.app.util.BackupRunner.backupNow(this@ServerDetailActivity, server, server.config.effectiveBackupsToKeep)
-                Toast.makeText(this@ServerDetailActivity, "Backup saved: backups/${zip.name}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ServerDetailActivity, getString(R.string.backup_saved, zip.name), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(this@ServerDetailActivity, "Backup failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ServerDetailActivity, getString(R.string.backup_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -164,37 +164,37 @@ class ServerDetailActivity : AppCompatActivity() {
         val server = currentServer ?: return
         val running = try { EmbeddedProcessManager.isRunning(server.id) } catch (_: Exception) { false }
         if (running || server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING) {
-            Toast.makeText(this, "Stop the server before restoring a backup", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.restore_stop_first, Toast.LENGTH_LONG).show()
             return
         }
         val backups = com.pockethost.app.util.BackupRunner.list(this, server)
         if (backups.isEmpty()) {
-            Toast.makeText(this, "No backups yet - use \"Back up now\"", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.restore_none, Toast.LENGTH_LONG).show()
             return
         }
         val labels = backups.map { "${it.name}  (${it.length() / 1024 / 1024} MB)" }.toTypedArray()
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Restore backup")
+            .setTitle(R.string.restore_title)
             .setItems(labels) { _, which -> confirmRestore(server, backups[which]) }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
     private fun confirmRestore(server: Server, zip: File) {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Restore ${zip.name}?")
-            .setMessage("The world and settings in the backup replace the current ones. Changes made after this backup are lost.\n\nTip: make a fresh backup first if unsure.")
-            .setPositiveButton("Restore") { _, _ ->
+            .setTitle(getString(R.string.restore_confirm_title, zip.name))
+            .setMessage(R.string.restore_confirm_message)
+            .setPositiveButton(R.string.restore_action) { _, _ ->
                 lifecycleScope.launch {
                     try {
                         com.pockethost.app.util.BackupRunner.restore(this@ServerDetailActivity, server, zip)
-                        Toast.makeText(this@ServerDetailActivity, "Restored ${zip.name}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@ServerDetailActivity, getString(R.string.restore_done, zip.name), Toast.LENGTH_LONG).show()
                     } catch (e: Exception) {
-                        Toast.makeText(this@ServerDetailActivity, "Restore failed: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@ServerDetailActivity, getString(R.string.restore_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -204,7 +204,7 @@ class ServerDetailActivity : AppCompatActivity() {
         try {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("server address", text))
-            Toast.makeText(this, "Copied: $text", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.copied, text), Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {}
     }
 
@@ -405,11 +405,11 @@ class ServerDetailActivity : AppCompatActivity() {
                 else -> R.color.badge_idle_fg
             }
             val label = when (server.status) {
-                ServerStatus.RUNNING -> "Running"
-                ServerStatus.STARTING -> "Starting"
-                ServerStatus.STOPPING -> "Stopping"
-                ServerStatus.ERROR -> "Error"
-                else -> "Stopped"
+                ServerStatus.RUNNING -> getString(R.string.running)
+                ServerStatus.STARTING -> getString(R.string.status_starting)
+                ServerStatus.STOPPING -> getString(R.string.status_stopping)
+                ServerStatus.ERROR -> getString(R.string.error)
+                else -> getString(R.string.stopped)
             }
             statusBadge.setBackgroundResource(pillBgRes)
             statusDot.setBackgroundResource(dotRes)
@@ -464,15 +464,7 @@ class ServerDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun formatUptime(millis: Long): String {
-        if (millis < 0) return "—"
-        val minutes = millis / 60000
-        if (minutes < 1) return "just now"
-        if (minutes < 60) return "${minutes}m"
-        val hours = minutes / 60
-        if (hours < 24) return "${hours}h ${minutes % 60}m"
-        return "${hours / 24}d ${hours % 24}h"
-    }
+    private fun formatUptime(millis: Long): String = UptimeFormat.format(this, millis)
 
     private fun startServer() {
         serverId?.let { id ->

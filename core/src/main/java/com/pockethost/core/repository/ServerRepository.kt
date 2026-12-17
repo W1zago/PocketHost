@@ -90,11 +90,21 @@ class ServerRepository(private val context: Context) {
                             if (!isEmbedded && !isSaf && !isFileScheme && !isAbsPath) {
                                 normalizedWd = "embedded://${raw.id}"
                             }
+                            // Servers run inside the app process (in-process JVM or its
+                            // child shells), so in a freshly started process none of
+                            // them can be alive: a saved RUNNING/STARTING/STOPPING is a
+                            // leftover of a killed process (app update, low memory).
+                            val rawStatus: ServerStatus? = try { raw.status } catch (_: Exception) { null }
+                            val status = when (rawStatus) {
+                                ServerStatus.RUNNING, ServerStatus.STARTING, ServerStatus.STOPPING, null -> ServerStatus.STOPPED
+                                else -> rawStatus
+                            }
                             val safe = raw.copy(
                                 workingDirectory = normalizedWd,
                                 workDirUri = normalizedWd,
                                 displayPath = rawDisplay ?: "",
-                                termuxPath = rawTermux ?: ""
+                                termuxPath = rawTermux ?: "",
+                                status = status
                             )
                             // If permission lost, keep but will be ERROR on start; don't filter now
                             sanitized[safe.id] = safe

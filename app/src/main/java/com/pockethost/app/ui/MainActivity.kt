@@ -262,7 +262,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAlivePill(servers: List<Server>) {        try {
             val running = servers.count { it.status == ServerStatus.RUNNING }
-            binding.aliveText.text = "$running/${servers.size} Alive"
+            binding.aliveText.text = getString(com.pockethost.app.R.string.alive_count, running, servers.size)
             if (running > 0) {
                 binding.alivePill.setBackgroundResource(R.drawable.bg_status_running)
                 binding.aliveDot.setBackgroundResource(R.drawable.bg_dot_running)

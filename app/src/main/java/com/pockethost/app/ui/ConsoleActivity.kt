@@ -837,11 +837,11 @@ class ConsoleActivity : AppCompatActivity() {
         binding.statusBadge.setBackgroundResource(pillBgRes)
         binding.statusDot.setBackgroundResource(dotRes)
         binding.statusText.text = when (status) {
-            ServerStatus.RUNNING -> "Running"
-            ServerStatus.STARTING -> "Starting"
-            ServerStatus.STOPPING -> "Stopping"
-            ServerStatus.ERROR -> "Error"
-            else -> "Stopped"
+            ServerStatus.RUNNING -> getString(com.pockethost.app.R.string.running)
+            ServerStatus.STARTING -> getString(com.pockethost.app.R.string.status_starting)
+            ServerStatus.STOPPING -> getString(com.pockethost.app.R.string.status_stopping)
+            ServerStatus.ERROR -> getString(com.pockethost.app.R.string.error)
+            else -> getString(com.pockethost.app.R.string.stopped)
         }
         binding.statusText.setTextColor(ContextCompat.getColor(this, labelRes))
     }

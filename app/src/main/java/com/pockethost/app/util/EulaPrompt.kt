@@ -57,13 +57,9 @@ object EulaPrompt {
             }
             if (activity.isFinishing || activity.isDestroyed) return@launch
             AlertDialog.Builder(activity)
-                .setTitle("Minecraft EULA")
-                .setMessage(
-                    "To run a Minecraft server you must accept the Minecraft End User License Agreement " +
-                        "(${MinecraftServerManager.EULA_URL}).\n\n" +
-                        "Do you agree to the Minecraft EULA?"
-                )
-                .setPositiveButton("I agree") { _, _ ->
+                .setTitle(com.pockethost.app.R.string.eula_title)
+                .setMessage(activity.getString(com.pockethost.app.R.string.eula_message, MinecraftServerManager.EULA_URL))
+                .setPositiveButton(com.pockethost.app.R.string.eula_i_agree) { _, _ ->
                     activity.lifecycleScope.launch {
                         try {
                             // Latest copy, so a status written meanwhile is kept.
@@ -76,7 +72,7 @@ object EulaPrompt {
                         onReady()
                     }
                 }
-                .setNeutralButton("Read") { _, _ ->
+                .setNeutralButton(com.pockethost.app.R.string.eula_read_short) { _, _ ->
                     try {
                         activity.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse(MinecraftServerManager.EULA_URL))
@@ -84,7 +80,7 @@ object EulaPrompt {
                     } catch (_: Exception) {
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(com.pockethost.app.R.string.cancel, null)
                 .show()
         }
     }
