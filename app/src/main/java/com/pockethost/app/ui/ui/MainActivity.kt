@@ -128,11 +128,14 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
             },
             onServerStart = { server ->
-                val intent = Intent(this, ServerService::class.java).apply {
-                    action = "com.pockethost.app.START_SERVER"
-                    putExtra("server_id", server.id)
+                // Minecraft: the owner's EULA consent first (dialog only when missing).
+                com.pockethost.app.util.EulaPrompt.startWithConsent(this, server, repository) {
+                    val intent = Intent(this, ServerService::class.java).apply {
+                        action = "com.pockethost.app.START_SERVER"
+                        putExtra("server_id", server.id)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
             },
             onServerStop = { server ->
                 val intent = Intent(this, ServerService::class.java).apply {

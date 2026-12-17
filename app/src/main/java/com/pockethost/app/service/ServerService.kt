@@ -248,8 +248,12 @@ class ServerService : Service() {
         // start (patch the existing file, never touch other keys) - so sliders
         // work for servers created before they existed.
         try {
-            val eula = File(workDir, "eula.txt")
-            if (!eula.exists()) eula.writeText("#By changing the setting below to TRUE you are indicating your agreement to our EULA (https://account.mojang.com/documents/minecraft_eula).\neula=true")
+            // eula=true only with the owner's recorded consent (create screen /
+            // start dialog). A file already set to true (older servers, or the
+            // owner editing eula.txt in Files) is respected as is.
+            if (server.config.eulaAccepted == true && !MinecraftServerManager.isEulaAcceptedOnDisk(workDir)) {
+                File(workDir, "eula.txt").writeText(MinecraftServerManager.eulaText(accepted = true))
+            }
             patchServerProperties(
                 workDir,
                 server.port,
@@ -258,6 +262,14 @@ class ServerService : Service() {
                 server.name
             )
         } catch (_: Exception) {}
+
+        // The server would stop itself with "You need to agree to the EULA";
+        // refuse up front, before a 50-100 MB download, with a clear reason.
+        if (!MinecraftServerManager.isEulaAcceptedOnDisk(workDir)) {
+            log(serverId, "ERROR: Minecraft EULA not accepted (${MinecraftServerManager.EULA_URL}). Press Start and tap \"I agree\", or set eula=true in eula.txt via Files.")
+            repository.updateServerStatus(serverId, ServerStatus.ERROR)
+            return
+        }
 
         // Warning silencer: Paper timings profiler (upstream removal warning
         // on every boot) is disabled in place; offline-mode warning is expected
@@ -327,7 +339,8 @@ class ServerService : Service() {
             val ok = try {
                 manager.provisionIfNeeded(
                     workDir.absolutePath, version, loader,
-                    server.config.maxMemory, server.config.minMemory, server.port
+                    server.config.maxMemory, server.config.minMemory, server.port,
+                    eulaAccepted = server.config.eulaAccepted == true
                 ) { msg -> log(serverId, msg) }
             } catch (e: Exception) {
                 log(serverId, "Provision error: ${e.message}")

@@ -575,6 +575,41 @@
                         android:layout_marginTop="12dp"
                         layout="@layout/include_minecraft_settings" />
 
+                    <!-- Mojang requires the server owner to accept the EULA
+                         themselves: eula=true is written only after this
+                         box is ticked (Create stays disabled until then). -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_studio_tile"
+                        android:padding="8dp">
+
+                        <com.google.android.material.checkbox.MaterialCheckBox
+                            android:id="@+id/cbEula"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/eula_agree"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/on_surface"
+                            android:checked="false" />
+
+                        <TextView
+                            android:id="@+id/tvEulaLink"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="32dp"
+                            android:minHeight="32dp"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:text="@string/eula_read"
+                            android:textSize="12sp"
+                            android:textColor="@color/primary" />
+
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <!-- Footer -->

@@ -183,7 +183,7 @@ object EmbeddedBootstrap {
                 try {
                     if (dest.exists() && (dest.listFiles()?.isNotEmpty() == true)) {
                         log("Clearing unfinished previous JRE install...")
-                        dest.deleteRecursively()
+                        com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(dest)
                     }
                     dest.mkdirs()
                 } catch (_: Exception) {}
@@ -364,7 +364,7 @@ object EmbeddedBootstrap {
                 val ubuntuRoot = EmbeddedUbuntu.rootfsDir(context)
                 try {
                     if (ubuntuRoot.exists() && !EmbeddedUbuntu.isInstalled(context)) {
-                        ubuntuRoot.deleteRecursively()
+                        com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(ubuntuRoot)
                     }
                     ubuntuRoot.mkdirs()
                 } catch (_: Exception) {
@@ -555,7 +555,7 @@ object EmbeddedBootstrap {
                     // since drops auto-retry with resume (see above).
                     readTimeout = 60000
                     instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", "PocketHost/1.0 (Android; +https://github.com/PocketHost/pockethost)")
+                    setRequestProperty("User-Agent", "PocketHost/1.0 (Android; +https://github.com/W1zago/PocketHost)")
                     setRequestProperty("Accept", "*/*")
                     // No keep-alive: reusing lukewarm OkHttp connections gives
                     // "unexpected end of stream" on slow networks.
@@ -715,7 +715,7 @@ object EmbeddedBootstrap {
                             else child.copyTo(target, overwrite = true)
                         }
                     }
-                    try { top.deleteRecursively() } catch (_: Exception) {}
+                    try { com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(top) } catch (_: Exception) {}
                 }
             }
         } catch (e: Exception) {

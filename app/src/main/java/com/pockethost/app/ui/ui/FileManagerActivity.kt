@@ -418,7 +418,7 @@ class FileManagerActivity : AppCompatActivity() {
                         (DocumentFile.fromSingleUri(this, item.docUri)?.delete() == true)
                     } catch (_: Exception) { false }
                 } else {
-                    try { item.file?.deleteRecursively() == true } catch (_: Exception) { false }
+                    try { item.file?.let { com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(it) } == true } catch (_: Exception) { false }
                 }
                 if (ok) {
                     Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()

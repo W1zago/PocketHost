@@ -27,6 +27,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
         minMemory: Int = 1024,
         onlineMode: Boolean = true,
         viewDistance: Int = 10,
+        eulaAccepted: Boolean = false,
         log: ((String) -> Unit)? = null
     ): MinecraftServer? = withContext(Dispatchers.IO) {
         try {
@@ -58,7 +59,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
                 log?.invoke("Server jar already exists: $jarName (${jarFile.length() / 1024 / 1024} MB)")
             }
 
-            createEula(serverDir)
+            createEula(serverDir, eulaAccepted)
             createServerProperties(serverDir, availablePort, onlineMode, viewDistance)
             createStartScript(serverDir, jarName, maxMemory, minMemory)
 
@@ -104,6 +105,7 @@ class MinecraftServerManager(private val baseDirectory: String) {
         maxMemory: Int = 1024,
         minMemory: Int = 512,
         port: Int = 25565,
+        eulaAccepted: Boolean = false,
         log: (String) -> Unit
     ): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -141,10 +143,14 @@ class MinecraftServerManager(private val baseDirectory: String) {
                 log("Found existing jar: $existingName")
             }
             // Ensure eula and properties
+            // eula=true only with the owner's consent; never flip it on our own.
             val eulaFile = File("$serverDir/eula.txt")
-            if (!eulaFile.exists()) {
-                createEula(serverDir)
-                log("Created eula.txt")
+            if (eulaAccepted && !isEulaAcceptedOnDisk(File(serverDir))) {
+                createEula(serverDir, accepted = true)
+                log("eula.txt: eula=true (accepted by the owner)")
+            } else if (!eulaFile.exists()) {
+                createEula(serverDir, accepted = false)
+                log("Created eula.txt (eula=false - accept the EULA before Start)")
             }
             val propFile = File("$serverDir/server.properties")
             if (!propFile.exists()) {
@@ -497,10 +503,28 @@ class MinecraftServerManager(private val baseDirectory: String) {
     }
 
     companion object {
+        const val EULA_URL = "https://aka.ms/MinecraftEULA"
+
+        /** eula.txt body in the vanilla format; [accepted] is the owner's choice. */
+        fun eulaText(accepted: Boolean): String =
+            "#By changing the setting below to TRUE you are indicating your agreement to our EULA ($EULA_URL).\n" +
+                "eula=$accepted\n"
+
+        /** True when [serverDir]/eula.txt has `eula=true` (vanilla parses it case-insensitively). */
+        fun isEulaAcceptedOnDisk(serverDir: File): Boolean = try {
+            File(serverDir, "eula.txt").takeIf { it.isFile }?.readLines()?.any { line ->
+                val t = line.trim()
+                !t.startsWith("#") && t.substringBefore('=').trim() == "eula" &&
+                    t.substringAfter('=', "").trim().equals("true", ignoreCase = true)
+            } == true
+        } catch (_: Exception) {
+            false
+        }
+
         private const val TAG = "MinecraftServerManager"
         // Fill v3 requires an identifying User-Agent with contact, otherwise 403/rate-limit.
         // https://docs.papermc.io/misc/downloads-service/
-        private const val USER_AGENT = "PocketHost/1.0 (Android; +https://github.com/PocketHost/pockethost)"
+        private const val USER_AGENT = "PocketHost/1.0 (Android; +https://github.com/W1zago/PocketHost)"
         // Fabric server launcher is tiny (~180KB), so the floor is 50KB, not 1MB.
         // Anything smaller is a truncated HTML error page; zip integrity is still verified.
         private const val MIN_JAR_BYTES = 50L * 1024
@@ -608,13 +632,8 @@ class MinecraftServerManager(private val baseDirectory: String) {
         }
     }
 
-    private fun createEula(serverDir: String) {
-        val eulaContent = """
-            #By changing the setting below to TRUE you are indicating your agreement to our EULA (https://account.mojang.com/documents/minecraft_eula).
-            eula=true
-        """.trimIndent()
-
-        FileUtils.writeFile("$serverDir/eula.txt", eulaContent)
+    private fun createEula(serverDir: String, accepted: Boolean) {
+        FileUtils.writeFile("$serverDir/eula.txt", eulaText(accepted))
     }
 
     private fun createServerProperties(

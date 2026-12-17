@@ -17,14 +17,24 @@ import java.util.concurrent.Executors
  * PocketHost Android app talk to it through its console:
  *
  *   curl http://<pcLanIp>:<port>/api/status
- *   curl "http://<pcLanIp>:<port>/api/exec?cmd=uname%20-a"
+ *   curl -H "X-PocketHost-Token: <token>" "http://<pcLanIp>:<port>/api/exec?cmd=uname%20-a"
  *
  * Pure JDK (`com.sun.net.httpserver`, zero dependencies). Binds 0.0.0.0
  * explicitly so the LAN can reach it; every request is logged to the
- * server log. No auth - LAN only, same trust level as adb.
+ * server log.
+ *
+ * Auth: /api/exec (remote shell) and /api/log need [token]. Without it any
+ * web page open in a browser on this PC or LAN could run commands with a
+ * plain `<img src=".../api/exec?cmd=...">` - no CORS preflight stops a GET.
+ * The token is printed by `serve` and never shown on the public root page.
+ * Pass it as `X-PocketHost-Token: <t>`, `Authorization: Bearer <t>` or
+ * `?token=<t>`. /, /api/ping and /api/status stay open (read-only status).
  */
 class BridgeServer(
     val server: UbuntuServer,
+    /** Secret for /api/exec and /api/log; random per instance by default. */
+    val token: String = defaultToken(),
+    // Last, so `BridgeServer(server) { line -> ... }` keeps working.
     private val log: (String) -> Unit = server.log
 ) {
 
@@ -67,6 +77,7 @@ class BridgeServer(
                 log("PocketHost bridge listening on 0.0.0.0:$candidate")
                 for (ip in ips) log("  http://$ip:$candidate/api/status")
                 if (ips.isEmpty()) log("  (no LAN address found - phone must share the network)")
+                log("  /api/exec and /api/log need header $TOKEN_HEADER: $token")
                 return true
             } catch (e: Exception) {
                 lastErr = e.message ?: e.javaClass.simpleName
@@ -128,11 +139,12 @@ class BridgeServer(
             append("<li><a href=\"/api/status\">/api/status</a> - JSON status</li>")
             append("<li><a href=\"/api/ping\">/api/ping</a> - connectivity check</li>")
             append("<li><a href=\"/api/log?lines=50\">/api/log?lines=50</a> - server.log tail</li>")
-            append("<li>/api/exec?cmd=uname%20-a - run one command</li>")
+            append("<li>/api/log?lines=50 - server.log tail (token required)</li>")
+            append("<li>/api/exec?cmd=uname%20-a - run one command (token required)</li>")
             append("</ul>")
-            append("<p>From the phone (same Wi-Fi/LAN):</p>")
+            append("<p>From the phone (same Wi-Fi/LAN); the token is printed by <code>serve</code> on the PC:</p>")
             append("<pre>curl http://$firstIp:$port/api/status\n")
-            append("curl \"http://$firstIp:$port/api/exec?cmd=uname%20-a\"</pre>")
+            append("curl -H \"$TOKEN_HEADER: &lt;token&gt;\" \"http://$firstIp:$port/api/exec?cmd=uname%20-a\"</pre>")
             append("</body></html>")
         }
         send(ex, 200, html, "text/html; charset=utf-8")
@@ -177,6 +189,7 @@ class BridgeServer(
         logRequest(ex)
         if (handleCorsPreflight(ex)) return
         if (!allowGet(ex)) return
+        if (!requireToken(ex)) return
         val q = queryParams(ex)
         val lines = q["lines"]?.toIntOrNull()?.coerceIn(1, 2000) ?: 200
         send(ex, 200, server.tailLog(lines), "text/plain; charset=utf-8")
@@ -185,6 +198,9 @@ class BridgeServer(
     private fun handleExec(ex: HttpExchange) {
         logRequest(ex)
         if (handleCorsPreflight(ex)) return
+        // Checked before the method switch and before reading the body:
+        // an unauthenticated caller learns nothing and runs nothing.
+        if (!requireToken(ex)) return
         val cmd: String? = when (ex.requestMethod.uppercase()) {
             "GET" -> queryParams(ex)["cmd"]
             "POST" -> {
@@ -231,13 +247,13 @@ class BridgeServer(
         if (!ex.requestMethod.equals("OPTIONS", ignoreCase = true)) return false
         try {
             val remote = ex.remoteAddress?.address?.hostAddress ?: "?"
-            log("Bridge OPTIONS ${ex.requestURI} <- $remote (CORS preflight)")
+            log("Bridge OPTIONS ${redactToken(ex.requestURI.toString())} <- $remote (CORS preflight)")
         } catch (_: Exception) {
         }
         try {
             ex.responseHeaders.set("Access-Control-Allow-Origin", "*")
             ex.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            ex.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, Origin")
+            ex.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, Origin, Authorization, $TOKEN_HEADER")
             ex.responseHeaders.set("Access-Control-Max-Age", "86400")
             ex.sendResponseHeaders(204, -1)
         } catch (_: Exception) {
@@ -250,9 +266,34 @@ class BridgeServer(
     private fun logRequest(ex: HttpExchange) {
         try {
             val remote = ex.remoteAddress?.address?.hostAddress ?: "?"
-            log("Bridge ${ex.requestMethod} ${ex.requestURI} <- $remote")
+            log("Bridge ${ex.requestMethod} ${redactToken(ex.requestURI.toString())} <- $remote")
         } catch (_: Exception) {
         }
+    }
+
+    /**
+     * True when the request carries [token] (header, Bearer or ?token=).
+     * Otherwise answers 401 and returns false. Constant-time compare.
+     */
+    private fun requireToken(ex: HttpExchange): Boolean {
+        val supplied = ex.requestHeaders.getFirst(TOKEN_HEADER)
+            ?: ex.requestHeaders.getFirst("Authorization")
+                ?.takeIf { it.startsWith("Bearer ", ignoreCase = true) }
+                ?.substring(7)
+            ?: queryParams(ex)["token"]
+        val ok = supplied != null && java.security.MessageDigest.isEqual(
+            supplied.trim().toByteArray(StandardCharsets.UTF_8),
+            token.toByteArray(StandardCharsets.UTF_8)
+        )
+        if (!ok) {
+            log("Bridge rejected ${ex.requestURI?.path}: missing or wrong token")
+            send(
+                ex, 401,
+                "{\"ok\":false,\"error\":\"token required ($TOKEN_HEADER header, Bearer or ?token=)\"}",
+                "application/json"
+            )
+        }
+        return ok
     }
 
     private fun allowGet(ex: HttpExchange): Boolean {
@@ -408,7 +449,7 @@ class BridgeServer(
             // the bridge from any origin on the same Wi-Fi.
             ex.responseHeaders.set("Access-Control-Allow-Origin", "*")
             ex.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            ex.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, Origin")
+            ex.responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Accept, Origin, Authorization, $TOKEN_HEADER")
             ex.responseHeaders.set("Connection", "close")
             ex.sendResponseHeaders(code, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
@@ -423,7 +464,23 @@ class BridgeServer(
 
     companion object {
         const val DEFAULT_PORT = 8765
+        const val TOKEN_HEADER = "X-PocketHost-Token"
+        /** Optional fixed token for scripts; otherwise a fresh random one per run. */
+        const val TOKEN_ENV = "POCKETHOST_BRIDGE_TOKEN"
         private const val MAX_CMD_BYTES = 8 * 1024
         private const val MAX_OUTPUT_BYTES = 64 * 1024
+
+        fun defaultToken(): String =
+            System.getenv(TOKEN_ENV)?.trim()?.takeIf { it.length >= 8 } ?: randomToken()
+
+        fun randomToken(): String {
+            val bytes = ByteArray(16)
+            java.security.SecureRandom().nextBytes(bytes)
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        /** Request URI for logs with the `token` query value masked. */
+        internal fun redactToken(uri: String): String =
+            uri.replace(Regex("([?&]token=)[^&]*"), "$1***")
     }
 }

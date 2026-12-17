@@ -14,7 +14,7 @@ import java.net.URL
  */
 object Downloader {
 
-    const val USER_AGENT = "PocketHost/1.0 (JVM; +https://github.com/PocketHost/pockethost)"
+    const val USER_AGENT = "PocketHost/1.0 (JVM; +https://github.com/W1zago/PocketHost)"
     private const val MAX_REDIRECTS = 5
 
     /** Quick check: does the file look like .gz at all (magic bytes 1F 8B). */

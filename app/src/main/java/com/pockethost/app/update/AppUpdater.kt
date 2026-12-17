@@ -228,9 +228,21 @@ object AppUpdater {
                 } finally {
                     try { conn.disconnect() } catch (_: Exception) {}
                 }
+                // A cut connection can end the stream early without an
+                // exception; compare with Content-Length and the size GitHub
+                // reported for the asset so a truncated APK is never offered.
+                val expected = when {
+                    total > 0 -> total
+                    info.assetSize > 0 -> info.assetSize
+                    else -> -1L
+                }
                 if (!dest.exists() || dest.length() < 1024 * 1024) {
                     try { dest.delete() } catch (_: Exception) {}
                     Log.w(TAG, "downloaded file too small")
+                    result = null
+                } else if (expected > 0 && dest.length() != expected) {
+                    Log.w(TAG, "downloaded ${dest.length()} B, expected $expected B - incomplete")
+                    try { dest.delete() } catch (_: Exception) {}
                     result = null
                 } else {
                     result = dest

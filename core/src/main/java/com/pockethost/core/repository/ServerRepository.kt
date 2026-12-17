@@ -8,6 +8,7 @@ import com.pockethost.core.model.Server
 import com.pockethost.core.model.ServerStatus
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val Context.dataStore by preferencesDataStore(name = "pockethost_servers")
 private val SERVERS_KEY = stringPreferencesKey("servers_json")
@@ -27,6 +31,16 @@ class ServerRepository(private val context: Context) {
     // H6: SupervisorJob so one failed persist does not kill the whole scope + close() for cancellation.
     private val repoJob = SupervisorJob()
     private val scope = CoroutineScope(repoJob + Dispatchers.IO)
+
+    // Completed once the persisted list is in [servers] (or loading failed).
+    // Every write waits for it: otherwise a server created / status updated
+    // right after process start is overwritten when the async load lands,
+    // and the following persist() drops it from disk for good.
+    private val loaded = CompletableDeferred<Unit>()
+
+    // Serializes persist(): each call snapshots the CURRENT map under the
+    // lock, so an older snapshot can never be written after a newer one.
+    private val persistLock = Mutex()
 
     /** Cancel the repository background tasks (call when the owner is destroyed). */
     fun close() {
@@ -102,21 +116,26 @@ class ServerRepository(private val context: Context) {
                             } catch (_: Exception) {}
                         }
                     }
-                    servers.value = sanitized
+                    // Merge, never overwrite: entries written in memory meanwhile win.
+                    servers.update { current -> sanitized + current }
                 }
             } catch (e: Exception) {
                 android.util.Log.e("ServerRepository", "Load failed, clearing", e)
                 // Corrupted JSON -> clear
                 try { context.dataStore.edit { it.remove(SERVERS_KEY) } } catch (_: Exception) {}
+            } finally {
+                loaded.complete(Unit)
             }
         }
     }
 
     private suspend fun persist() {
-        try {
-            val json = gson.toJson(servers.value.values.toList())
-            context.dataStore.edit { it[SERVERS_KEY] = json }
-        } catch (_: Exception) {}
+        persistLock.withLock {
+            try {
+                val json = gson.toJson(servers.value.values.toList())
+                context.dataStore.edit { it[SERVERS_KEY] = json }
+            } catch (_: Exception) {}
+        }
     }
 
     fun getAllServers(): Flow<List<Server>> = servers.map { it.values.toList() }
@@ -124,46 +143,63 @@ class ServerRepository(private val context: Context) {
     fun getServer(id: String): Flow<Server?> = servers.map { it[id] }
 
     suspend fun createServer(server: Server) {
-        servers.value = servers.value + (server.id to server)
+        loaded.await()
+        servers.update { it + (server.id to server) }
         persist()
     }
 
     suspend fun updateServer(server: Server) {
-        servers.value = servers.value + (server.id to server)
+        loaded.await()
+        servers.update { it + (server.id to server) }
         persist()
     }
 
     suspend fun deleteServer(id: String) {
-        servers.value = servers.value - id
+        loaded.await()
+        servers.update { it - id }
         persist()
     }
 
     suspend fun updateServerStatus(id: String, status: ServerStatus) {
-        servers.value[id]?.let { server ->
-            val updated = server.copy(
+        loaded.await()
+        var changed = false
+        // Atomic read-modify-write: concurrent status/exec-id updates from the
+        // service and UI no longer lose each other's fields.
+        servers.update { map ->
+            val server = map[id] ?: return@update map
+            changed = true
+            map + (id to server.copy(
                 status = status,
                 lastStarted = if (status == ServerStatus.RUNNING) System.currentTimeMillis() else server.lastStarted
-            )
-            servers.value = servers.value + (id to updated)
-            persist()
+            ))
         }
+        if (changed) persist()
     }
 
     suspend fun updateTermuxExecutionId(id: String, executionId: Int?) {
-        servers.value[id]?.let { server ->
-            val updated = server.copy(termuxExecutionId = executionId)
-            servers.value = servers.value + (id to updated)
-            persist()
+        loaded.await()
+        var changed = false
+        servers.update { map ->
+            val server = map[id] ?: return@update map
+            changed = true
+            map + (id to server.copy(termuxExecutionId = executionId))
         }
+        if (changed) persist()
     }
 
     fun getRunningServers(): Flow<List<Server>> = servers.map { map ->
         map.values.filter { it.status == ServerStatus.RUNNING }
     }
 
-    suspend fun getByIdOnce(id: String): Server? = servers.value[id]
+    suspend fun getByIdOnce(id: String): Server? {
+        // Before the first load this returned null for an existing server
+        // (e.g. a service restarted by the system right after process start).
+        loaded.await()
+        return servers.value[id]
+    }
 
     suspend fun clearAll() {
+        loaded.await()
         servers.value = emptyMap()
         try { context.dataStore.edit { it.remove(SERVERS_KEY) } } catch (_: Exception) {}
     }

@@ -174,6 +174,9 @@ private fun serveCommand(vm: ServerViewModel, port: Int, allowDegraded: Boolean 
     println("Ubuntu Server ONLINE (backend=${server.selectBackend(HostInfo.current()).backend}).")
     for (url in vm.lanUrls()) println("PHONE URL: $url")
     println("Phone test (same Wi-Fi): curl ${vm.lanUrls().firstOrNull() ?: "http://127.0.0.1:$actual/api/status"}")
+    println("EXEC TOKEN (keep private): ${vm.bridge.token}")
+    println("  curl -H \"${BridgeServer.TOKEN_HEADER}: ${vm.bridge.token}\" \"http://<ip>:$actual/api/exec?cmd=uname%20-a\"")
+    println("  Fixed token for scripts: set ${BridgeServer.TOKEN_ENV} before serve.")
 
     if (System.console() != null) {
         println("Streaming log, press Enter to stop.")

@@ -138,7 +138,7 @@ class TermuxHardGateActivity : AppCompatActivity() {
                 try {
                     com.pockethost.app.PocketHostApplication.serverRepository.clearAll()
                     // Also delete legacy filesDir
-                    try { java.io.File(filesDir, "servers").deleteRecursively() } catch (_: Exception) {}
+                    try { com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(java.io.File(filesDir, "servers")) } catch (_: Exception) {}
                     // Delete crash log
                     try { java.io.File(filesDir, "crash.log").delete() } catch (_: Exception) {}
                     Snackbar.make(root, "Cleared. Restart the app", Snackbar.LENGTH_LONG).show()

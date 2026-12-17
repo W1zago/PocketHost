@@ -554,7 +554,9 @@ class CreateServerActivity : AppCompatActivity() {
         // Ubuntu shell/proot binds no port, so the field is hidden and skipped.
         val portValid = selectedServerType == ServerType.UBUNTU_SERVER ||
             binding.etPort.text?.toString()?.trim()?.toIntOrNull()?.let { it in 1..65535 } == true
-        binding.btnCreate.isEnabled = nameValid && portValid
+        // Minecraft: the owner must accept the EULA themselves.
+        val eulaOk = selectedServerType != ServerType.MINECRAFT || binding.cbEula.isChecked
+        binding.btnCreate.isEnabled = nameValid && portValid && eulaOk
     }
 
     private fun updateMinecraftSettingsVisibility() {
@@ -581,6 +583,19 @@ class CreateServerActivity : AppCompatActivity() {
 
     private fun setupCreateButton() {
         binding.btnCreate.setOnClickListener { createServer() }
+        binding.cbEula.setOnCheckedChangeListener { _, _ -> updateCreateButtonState() }
+        binding.tvEulaLink.setOnClickListener {
+            try {
+                startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(getString(com.pockethost.app.R.string.eula_url))
+                    )
+                )
+            } catch (_: Exception) {
+                Snackbar.make(binding.root, getString(com.pockethost.app.R.string.eula_url), Snackbar.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun createServer() {
@@ -599,6 +614,9 @@ class CreateServerActivity : AppCompatActivity() {
         val port = portStr.toIntOrNull()
         if (port == null || port !in 1..65535) {
             Snackbar.make(binding.root, "Bad port", Snackbar.LENGTH_SHORT).show(); return
+        }
+        if (selectedServerType == ServerType.MINECRAFT && !binding.cbEula.isChecked) {
+            Snackbar.make(binding.root, "Accept the Minecraft EULA to create the server", Snackbar.LENGTH_SHORT).show(); return
         }
         if (selectedServerType == ServerType.MINECRAFT) {
             val loaderName = try { binding.spinnerMinecraftLoader.text.toString() } catch (_: Exception) { "PAPER" }
@@ -685,7 +703,8 @@ class CreateServerActivity : AppCompatActivity() {
             minecraftVersion = version,
             minecraftLoader = loader,
             onlineMode = !allowPirate,
-            viewDistance = viewDistance
+            viewDistance = viewDistance,
+            eulaAccepted = binding.cbEula.isChecked
         )
         val server = Server(
             id = serverId,
@@ -701,7 +720,8 @@ class CreateServerActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                File(dir, "eula.txt").writeText("#By changing the setting below to TRUE you are indicating your agreement to our EULA (https://account.mojang.com/documents/minecraft_eula).\neula=true")
+                // The owner ticked "I agree" (Create is disabled otherwise).
+                File(dir, "eula.txt").writeText(com.pockethost.plugins.minecraft.MinecraftServerManager.eulaText(accepted = config.eulaAccepted == true))
                 val online = !allowPirate
                 val props = """
                     server-port=$port
@@ -796,7 +816,7 @@ class CreateServerActivity : AppCompatActivity() {
             val version = rawVersion.substringBefore(" ").substringBefore("(").trim().ifEmpty { "1.20.4" }
             val loader = server.config.minecraftLoader ?: MinecraftLoader.PAPER
             val manager = com.pockethost.plugins.minecraft.MinecraftServerManager(dir.parent ?: dir.absolutePath)
-            manager.provisionIfNeeded(dir.absolutePath, version, loader, server.config.maxMemory, server.config.minMemory, server.port, log)
+            manager.provisionIfNeeded(dir.absolutePath, version, loader, server.config.maxMemory, server.config.minMemory, server.port, server.config.eulaAccepted == true, log)
         } catch (e: Exception) {
             log("Provision exception: ${e.message}")
             false

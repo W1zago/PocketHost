@@ -56,7 +56,11 @@ data class ServerConfig(
     // false = cracked: players without a license may join.
     val onlineMode: Boolean? = null,
     // viewDistance: null -> 10 (server default). Range 2..32.
-    val viewDistance: Int? = null
+    val viewDistance: Int? = null,
+    // Minecraft EULA: true only after the owner ticked "I agree" (create
+    // screen or start dialog). null on servers saved before this field -
+    // those start only when their eula.txt already says eula=true.
+    val eulaAccepted: Boolean? = null
 ) {
     val effectiveOnlineMode: Boolean get() = onlineMode ?: true
     val effectiveViewDistance: Int get() = (viewDistance ?: 10).coerceIn(2, 32)

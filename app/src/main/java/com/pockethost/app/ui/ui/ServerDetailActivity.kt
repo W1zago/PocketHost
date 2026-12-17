@@ -417,11 +417,20 @@ class ServerDetailActivity : AppCompatActivity() {
 
     private fun startServer() {
         serverId?.let { id ->
-            val intent = Intent(this, ServerService::class.java).apply {
-                action = "com.pockethost.app.START_SERVER"
-                putExtra("server_id", id)
+            val send = {
+                val intent = Intent(this, ServerService::class.java).apply {
+                    action = "com.pockethost.app.START_SERVER"
+                    putExtra("server_id", id)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+            // Minecraft: the owner's EULA consent first (dialog only when missing).
+            val server = currentServer
+            if (server != null) {
+                com.pockethost.app.util.EulaPrompt.startWithConsent(this, server, repository) { send() }
+            } else {
+                send()
+            }
         }
     }
 
@@ -552,7 +561,7 @@ class ServerDetailActivity : AppCompatActivity() {
                             allowed = allowedRoots.any { dirCanon.startsWith(it) }
                         }
                         if (allowed) {
-                            dir.deleteRecursively()
+                            com.pockethost.core.util.FileUtils.deleteRecursivelyNoFollow(dir)
                         } else {
                             Log.w(TAG, "skip delete outside allowed roots: $dirCanon")
                         }

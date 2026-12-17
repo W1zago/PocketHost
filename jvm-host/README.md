@@ -62,13 +62,22 @@ phone connects to through the PocketHost Android app console:
 
 ```sh
 curl http://<pcLanIp>:8765/api/status
-curl "http://<pcLanIp>:8765/api/exec?cmd=uname%20-a"
+curl -H "X-PocketHost-Token: <token>" "http://<pcLanIp>:8765/api/exec?cmd=uname%20-a"
 ```
 
 Endpoints: `GET /` (human page), `GET /api/status` (JSON),
 `GET /api/ping` (`pong`), `GET /api/log?lines=N`,
 `GET /api/exec?cmd=...` / `POST /api/exec` (runs one backend command,
-returns `{ok, code, output}`). Every request is logged. `stop` also stops
+returns `{ok, code, output}`). Every request is logged.
+
+`/api/exec` and `/api/log` need the token that `serve` prints at startup
+(`EXEC TOKEN ...`), sent as `X-PocketHost-Token: <token>`,
+`Authorization: Bearer <token>` or `?token=<token>`; otherwise they answer
+`401`. Without it any web page open in a browser on the same PC or LAN
+could run shell commands through a plain GET. The token is random per run;
+set `POCKETHOST_BRIDGE_TOKEN` (8+ chars) for a fixed one in scripts.
+
+`stop` also stops
 a background `serve` (via `serve.pid`). `ServerViewModel.kt` wraps
 `UbuntuServer` + `BridgeServer` for the future Compose Desktop UI
 (listener callbacks, no coroutines - see `state()`, `serve()`, `lanUrls()`).

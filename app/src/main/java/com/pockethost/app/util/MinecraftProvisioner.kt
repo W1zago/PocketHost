@@ -26,7 +26,7 @@ object MinecraftProvisioner {
         val wdFile = File(workingDir)
         return try {
             wdFile.mkdirs()
-            ensureDirectoryReady(workingDir, version, loader, maxMem, minMem, port, log)
+            ensureDirectoryReady(workingDir, version, loader, maxMem, minMem, port, server.config.eulaAccepted == true, log)
         } catch (e: Exception) {
             log("Provision exception: ${e.message}")
             false
@@ -40,12 +40,13 @@ object MinecraftProvisioner {
         maxMemory: Int,
         minMemory: Int,
         port: Int,
+        eulaAccepted: Boolean,
         log: (String) -> Unit
     ): Boolean {
         val wdFile = File(serverDir)
         val parent = wdFile.parentFile?.absolutePath ?: serverDir
         val manager = MinecraftServerManager(parent)
-        return manager.provisionIfNeeded(serverDir, version, loader, maxMemory, minMemory, port, log)
+        return manager.provisionIfNeeded(serverDir, version, loader, maxMemory, minMemory, port, eulaAccepted, log)
     }
 
     fun getExpectedJarName(loader: MinecraftLoader?): String {

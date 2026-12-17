@@ -4,16 +4,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 class BridgeServerTest {
 
-    private fun get(url: String, timeoutMs: Int = 10_000): Pair<Int, String> {
+    private fun get(
+        url: String,
+        timeoutMs: Int = 10_000,
+        headers: Map<String, String> = emptyMap()
+    ): Pair<Int, String> {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
             setRequestProperty("Connection", "close")
+            for ((k, v) in headers) setRequestProperty(k, v)
         }
         return try {
             conn.connect()
@@ -83,10 +89,19 @@ class BridgeServerTest {
                 val cmd = if (host.os == OsKind.WINDOWS) "echo hello-bridge" else "echo hello-bridge"
                 val (code, body) = get(
                     "http://127.0.0.1:$port/api/exec?cmd=" +
-                        java.net.URLEncoder.encode(cmd, "UTF-8")
+                        java.net.URLEncoder.encode(cmd, "UTF-8"),
+                    headers = mapOf(BridgeServer.TOKEN_HEADER to bridge.token)
                 )
                 assertEquals(200, code)
                 assertTrue(body.contains("hello-bridge"))
+
+                // Query-param form works too (for clients that cannot set headers).
+                val (qCode, qBody) = get(
+                    "http://127.0.0.1:$port/api/exec?token=${bridge.token}&cmd=" +
+                        java.net.URLEncoder.encode("echo via-query", "UTF-8")
+                )
+                assertEquals(200, qCode)
+                assertTrue(qBody.contains("via-query"))
             } finally {
                 bridge.stop()
             }
@@ -96,6 +111,64 @@ class BridgeServerTest {
             } catch (_: Exception) {
             }
         }
+    }
+
+    @Test
+    fun execAndLogRejectMissingOrWrongToken() {
+        val tmp = java.nio.file.Files.createTempDirectory("pockethost-bridge-auth").toFile()
+        try {
+            val server = UbuntuServer(tmp, "bridge-auth")
+            val bridge = BridgeServer(server, token = "test-token-123456")
+            assertTrue(bridge.start(48965))
+            val port = bridge.actualPort!!
+            try {
+                val marker = File(tmp, "pwned.txt")
+                val cmd = java.net.URLEncoder.encode("echo x > \"${marker.absolutePath}\"", "UTF-8")
+
+                val (noTok, noTokBody) = get("http://127.0.0.1:$port/api/exec?cmd=$cmd")
+                assertEquals(401, noTok)
+                assertTrue(noTokBody.contains("token required"))
+
+                val (badTok, _) = get(
+                    "http://127.0.0.1:$port/api/exec?cmd=$cmd",
+                    headers = mapOf(BridgeServer.TOKEN_HEADER to "wrong")
+                )
+                assertEquals(401, badTok)
+                assertFalse("command must not run without a valid token", marker.exists())
+
+                val (logCode, _) = get("http://127.0.0.1:$port/api/log")
+                assertEquals(401, logCode)
+
+                val (bearer, _) = get(
+                    "http://127.0.0.1:$port/api/log?lines=5",
+                    headers = mapOf("Authorization" to "Bearer test-token-123456")
+                )
+                assertEquals(200, bearer)
+
+                // Status stays open for the phone poller.
+                assertEquals(200, get("http://127.0.0.1:$port/api/status").first)
+            } finally {
+                bridge.stop()
+            }
+        } finally {
+            try {
+                tmp.deleteRecursively()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @Test
+    fun tokensAreRandomAndRedactedInLogs() {
+        val a = BridgeServer.randomToken()
+        val b = BridgeServer.randomToken()
+        assertEquals(32, a.length)
+        assertTrue(a != b)
+        assertEquals(
+            "/api/exec?token=***&cmd=ls",
+            BridgeServer.redactToken("/api/exec?token=secret&cmd=ls")
+        )
+        assertEquals("/api/log?lines=5&token=***", BridgeServer.redactToken("/api/log?lines=5&token=abc"))
     }
 
     @Test
