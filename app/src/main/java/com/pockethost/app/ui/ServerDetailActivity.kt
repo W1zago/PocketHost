@@ -20,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.pockethost.app.PocketHostApplication
 import com.pockethost.app.R
 import com.pockethost.app.databinding.ActivityServerDetailBinding
@@ -318,6 +319,8 @@ class ServerDetailActivity : AppCompatActivity() {
                 val len = logFile.length()
                 if (len > 16 * 1024) len - 16 * 1024 else 0L
             } catch (_: Exception) { 0L }
+            // Poll only while the screen is visible; offset survives pauses.
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
                 try {
                     if (logFile.exists()) {
@@ -353,6 +356,7 @@ class ServerDetailActivity : AppCompatActivity() {
                     Log.e(TAG, "Error reading log", e)
                 }
                 delay(2000)
+            }
             }
         }
     }
@@ -810,9 +814,12 @@ class ServerDetailActivity : AppCompatActivity() {
 
     private fun startResourceMonitoring() {
         lifecycleScope.launch {
-            while (true) {
-                updateSystemResources()
-                delay(2000)
+            // Telemetry only while visible (was polling in the background too).
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    updateSystemResources()
+                    delay(2000)
+                }
             }
         }
     }

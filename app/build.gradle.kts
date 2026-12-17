@@ -107,6 +107,8 @@ android {
                 signingConfigs.getByName("debug")
             }
             isMinifyEnabled = true
+            // Drops resources R8 proved unused (smaller APK).
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

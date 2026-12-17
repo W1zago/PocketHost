@@ -66,6 +66,9 @@ class ConsoleActivity : AppCompatActivity() {
 
     // Log buffer + follow state (all real: derived from actual backend output).
     private val logBuffer: ArrayDeque<String> = ArrayDeque()
+    // Wakes the log poll right after input is sent, so the answer shows
+    // without waiting out the idle back-off.
+    private val pollKick = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     // Follow mode: true = live tail (new lines pin to bottom), false = paused
     // while the user reads history. Never force-scroll while paused.
     private var followLive = true
@@ -86,6 +89,9 @@ class ConsoleActivity : AppCompatActivity() {
 
     companion object {
         private const val INITIAL_TAIL_SIZE = 256 * 1024L
+        private const val READ_CHUNK = 1024 * 1024L
+        private const val POLL_MIN_MS = 200L
+        private const val POLL_MAX_MS = 1000L
         // 2000 formatted lines is plenty for a phone screen and keeps
         // TextView layout cheap. Was 8000 — same content in one EditText
         // made every keystroke re-measure megabytes of spans.
@@ -754,6 +760,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun writeToProcessRaw(data: String) {
         val id = serverId ?: return
+        pollKick.trySend(Unit)
         val ok = try {
             // send raw bytes as-is without trailing \n
             if (data.endsWith("\n")) EmbeddedProcessManager.sendInput(id, data)
@@ -764,6 +771,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun writeToProcess(data: String) {
         val id = serverId ?: return
+        pollKick.trySend(Unit)
         val ok = try {
             EmbeddedProcessManager.sendInput(id, data)
         } catch (e: Exception) {
@@ -885,7 +893,14 @@ class ConsoleActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {}
 
+            // Whole lines only (no split lines / broken UTF-8 at chunk edges).
+            val decoder = LogTailDecoder()
+            // Started mid-file: the first bytes are the end of some line - skip them.
+            var skipToLineStart = offset > 0
+            // Poll fast while output flows, slow down to 1 s when quiet (battery).
+            var idleMs = POLL_MIN_MS
             while (true) {
+                var gotData = false
                 try {
                     if (!logFile.exists()) {
                         delay(300); continue
@@ -893,6 +908,8 @@ class ConsoleActivity : AppCompatActivity() {
                     val length = logFile.length()
                     if (length < offset) {
                         offset = 0L
+                        skipToLineStart = false
+                        decoder.reset()
                         withContext(Dispatchers.Main) {
                             logBuffer.clear()
                             rendered.clear()
@@ -900,23 +917,42 @@ class ConsoleActivity : AppCompatActivity() {
                         }
                     }
                     if (length > offset) {
-                        val text = try {
+                        val buffer = ByteArray((length - offset).coerceAtMost(READ_CHUNK).toInt())
+                        val total = try {
                             RandomAccessFile(logFile, "r").use { raf ->
                                 raf.seek(offset)
-                                val remaining = (length - offset).toInt().coerceAtMost(1024 * 1024)
-                                val buffer = ByteArray(remaining)
-                                var total = 0
-                                while (total < remaining) {
-                                    val r = raf.read(buffer, total, remaining - total)
+                                var t = 0
+                                while (t < buffer.size) {
+                                    val r = raf.read(buffer, t, buffer.size - t)
                                     if (r <= 0) break
-                                    total += r
+                                    t += r
                                 }
-                                String(buffer, 0, total)
+                                t
                             }
-                        } catch (_: Exception) { "" }
-                        offset = length
-                        if (text.isNotEmpty()) {
-                            withContext(Dispatchers.Main) { appendOutput(text) }
+                        } catch (_: Exception) { 0 }
+                        // Advance by what was READ: a >1 MB burst is shown over
+                        // several polls instead of being skipped.
+                        offset += total
+                        if (total > 0) {
+                            gotData = true
+                            var start = 0
+                            if (skipToLineStart) {
+                                val nl = LogTailDecoder.firstLineStart(buffer, total)
+                                if (nl >= 0) { start = nl; skipToLineStart = false } else start = total
+                            }
+                            val lines = if (start < total) {
+                                decoder.feed(buffer.copyOfRange(start, total))
+                            } else emptyList()
+                            if (lines.isNotEmpty()) {
+                                val text = lines.joinToString("\n")
+                                withContext(Dispatchers.Main) { appendOutput(text) }
+                            }
+                        }
+                    }
+                    // Quiet for a poll: show an unfinished line too (shell prompt "$ ").
+                    if (!gotData && decoder.hasPartial) {
+                        decoder.flushPartial()?.let { partial ->
+                            withContext(Dispatchers.Main) { appendOutput(partial) }
                         }
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -925,7 +961,11 @@ class ConsoleActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     Log.e("ConsoleActivity", "Error reading log", e)
                 }
-                delay(200)
+                idleMs = if (gotData) POLL_MIN_MS else (idleMs * 2).coerceAtMost(POLL_MAX_MS)
+                if (kotlinx.coroutines.withTimeoutOrNull(idleMs) { pollKick.receive() } != null) {
+                    idleMs = POLL_MIN_MS
+                    delay(POLL_MIN_MS) // give the server a moment to answer
+                }
             }
         }
     }
@@ -935,7 +975,8 @@ class ConsoleActivity : AppCompatActivity() {
         val clean = try {
             ANSI_REGEX.replace(output, "")
         } catch (_: Exception) { output }
-        val newLines = clean.lines()
+        // "text\n" is one line, not a line plus an empty one.
+        val newLines = clean.removeSuffix("\n").lines()
         val visible = mutableListOf<String>()
         var removed = 0
         for (line in newLines) {
