@@ -203,4 +203,27 @@
     <string name="ed_unsaved_msg">У файлі %1$s є незбережені зміни.</string>
     <string name="ed_discard">Не зберігати</string>
     <string name="ed_empty_hint">Порожній файл</string>
+    <string name="pl_stopped_note">Сервер зупинений. Списки нижче — з його файлів; запусти сервер, щоб бачити, хто онлайн, і щось змінювати.</string>
+    <string name="pl_actions">Дії</string>
+    <string name="pl_actions_for">Дії для %1$s</string>
+    <string name="pl_whitelist_switch">Білий список</string>
+    <string name="pl_whitelist_hint">Коли увімкнено, заходити можуть лише гравці з білого списку.</string>
+    <string name="pl_online_title_stopped">Онлайн</string>
+    <string name="pl_online_title_waiting">Онлайн · питаю сервер…</string>
+    <string name="pl_online_needs_running">Запусти сервер, щоб побачити, хто онлайн.</string>
+    <string name="pl_ops_title">Оператори · %1$d</string>
+    <string name="pl_ops_empty">Операторів поки немає.</string>
+    <string name="pl_banned_title">Заблоковані · %1$d</string>
+    <string name="pl_banned_empty">Ніхто не заблокований.</string>
+    <string name="pl_whitelist_title">Білий список · %1$d</string>
+    <string name="pl_whitelist_empty">Білий список порожній.</string>
+    <string name="pl_chip_online">онлайн</string>
+    <string name="pl_chip_op">OP</string>
+    <string name="pl_chip_banned">бан</string>
+    <string name="pl_chip_whitelist">у списку</string>
+    <string name="pl_ban_confirm_title">Заблокувати %1$s?</string>
+    <string name="pl_ban_confirm_msg">Гравця буде вигнано, і він не зможе зайти, доки його не розблокують.</string>
+    <string name="pl_done">%1$s: %2$s</string>
+    <string name="pl_whitelist_on">Білий список увімкнено</string>
+    <string name="pl_whitelist_off">Білий список вимкнено</string>
 </resources>

@@ -47,4 +47,25 @@ class PlayerManagerTest {
         assertFalse(PlayerManager.command("x", "op", "Steve; stop"))
         assertFalse(PlayerManager.command("x", "rm -rf", "Steve"))
     }
+
+    @Test
+    fun namesFromListFiles() {
+        val ops = """[{"uuid":"1","name":"steve","level":4},{"uuid":"2","name":"Alex","level":4}]"""
+        assertEquals(listOf("Alex", "steve"), PlayerManager.parseNames(ops))
+        assertEquals(emptyList<String>(), PlayerManager.parseNames(""))
+        assertEquals(emptyList<String>(), PlayerManager.parseNames("not json"))
+        assertEquals(listOf("A"), PlayerManager.parseNames("""[{"name":"A"},{"name":"a"},{"uuid":"x"}]"""))
+    }
+
+    @Test
+    fun whitelistFlagInProperties() {
+        val dir = createTempDir()
+        try {
+            java.io.File(dir, "server.properties").writeText("motd=Hi\nwhite-list=false\n")
+            assertFalse(PlayerManager.readRoster(dir).whitelistOn)
+            assertTrue(PlayerManager.setWhitelistInProperties(dir, true))
+            assertTrue(PlayerManager.readRoster(dir).whitelistOn)
+            assertEquals("motd=Hi\nwhite-list=true\n", java.io.File(dir, "server.properties").readText())
+        } finally { dir.deleteRecursively() }
+    }
 }

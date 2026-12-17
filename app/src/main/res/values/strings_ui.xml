@@ -199,4 +199,27 @@
     <string name="ed_unsaved_msg">%1$s has unsaved changes.</string>
     <string name="ed_discard">Don\'t save</string>
     <string name="ed_empty_hint">Empty file</string>
+    <string name="pl_stopped_note">The server is stopped. Lists below come from its files; start it to see who is online and to change anything.</string>
+    <string name="pl_actions">Actions</string>
+    <string name="pl_actions_for">Actions for %1$s</string>
+    <string name="pl_whitelist_switch">Whitelist</string>
+    <string name="pl_whitelist_hint">When on, only players from the whitelist can join.</string>
+    <string name="pl_online_title_stopped">Online</string>
+    <string name="pl_online_title_waiting">Online · asking the server…</string>
+    <string name="pl_online_needs_running">Start the server to see who is online.</string>
+    <string name="pl_ops_title">Operators · %1$d</string>
+    <string name="pl_ops_empty">No operators yet.</string>
+    <string name="pl_banned_title">Banned · %1$d</string>
+    <string name="pl_banned_empty">Nobody is banned.</string>
+    <string name="pl_whitelist_title">Whitelist · %1$d</string>
+    <string name="pl_whitelist_empty">The whitelist is empty.</string>
+    <string name="pl_chip_online">online</string>
+    <string name="pl_chip_op">OP</string>
+    <string name="pl_chip_banned">banned</string>
+    <string name="pl_chip_whitelist">list</string>
+    <string name="pl_ban_confirm_title">Ban %1$s?</string>
+    <string name="pl_ban_confirm_msg">The player is kicked and cannot join until unbanned.</string>
+    <string name="pl_done">%1$s: %2$s</string>
+    <string name="pl_whitelist_on">Whitelist on</string>
+    <string name="pl_whitelist_off">Whitelist off</string>
 </resources>

@@ -69,6 +69,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.PlayersActivity"
+            android:parentActivityName=".ui.ServerDetailActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.ConsoleActivity"
             android:parentActivityName=".ui.ServerDetailActivity"
             android:windowSoftInputMode="adjustNothing" />

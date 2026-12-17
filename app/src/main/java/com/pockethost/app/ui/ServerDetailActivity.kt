@@ -142,7 +142,13 @@ class ServerDetailActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_copy_address -> { copyBindAddress(); true }
-            R.id.action_players -> { currentServer?.let { com.pockethost.app.util.PlayersDialog.show(this, it) }; true }
+            R.id.action_players -> {
+                currentServer?.let {
+                    if (it.type == ServerType.MINECRAFT) startActivity(PlayersActivity.intent(this, it.id))
+                    else Toast.makeText(this, R.string.players_only_minecraft, Toast.LENGTH_SHORT).show()
+                }
+                true
+            }
             R.id.action_backup -> { backupNow(); true }
             R.id.action_restore -> { pickBackupToRestore(); true }
             R.id.action_schedule -> { currentServer?.let { com.pockethost.app.util.ScheduleDialog.show(this, it, repository) }; true }
