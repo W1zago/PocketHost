@@ -88,6 +88,14 @@
                 android:value="Hosts a user-started game or Linux server (Minecraft, Ubuntu shell) that must keep running while the app is in the background." />
         </service>
 
+        <!-- Minecraft JVM in its own process: one HotSpot per process, so every
+             start gets a fresh ":jvm" process and Stop ends it (JvmHostClient).
+             Bound by ServerService's process, so it runs at that priority. -->
+        <service
+            android:name=".jvm.JvmHostService"
+            android:exported="false"
+            android:process=":jvm" />
+
         <!-- PackageInstaller commit result (optional in-app update). -->
         <receiver
             android:name=".update.UpdateInstallReceiver"

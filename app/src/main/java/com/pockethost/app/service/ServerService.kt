@@ -16,6 +16,7 @@ import com.pockethost.app.embedded.EmbeddedJava
 import com.pockethost.app.embedded.EmbeddedPaths
 import com.pockethost.app.embedded.EmbeddedProcessManager
 import com.pockethost.app.jvm.InProcessServer
+import com.pockethost.app.jvm.JvmHostClient
 import com.pockethost.app.ui.MainActivity
 import com.pockethost.app.util.ServerProperties
 import com.pockethost.core.model.ServerStatus
@@ -151,7 +152,7 @@ class ServerService : Service() {
                         try {
                             Log.i(
                                 "ServerService",
-                                "start reserve blocked $serverId facts=${InProcessServer.describeFacts()}"
+                                "start reserve blocked $serverId facts=${JvmHostClient.describeFacts()}"
                             )
                         } catch (_: Exception) {}
                         return@withLock null
@@ -185,13 +186,13 @@ class ServerService : Service() {
                 // InProcessServer (fresh Done + port-first), here only diagnostics.
                 try {
                     val alive = EmbeddedProcessManager.isRunning(serverId) ||
-                        InProcessServer.isRunning(serverId)
+                        JvmHostClient.isRunning(serverId)
                     val portFree = try {
                         NetworkUtils.isPortAvailable(server.port)
                     } catch (_: Exception) { true }
                     Log.i(
                         "ServerService",
-                        "startMinecraft pre-check $serverId alive=$alive portFree=$portFree status=${server.status} facts=${InProcessServer.describeFacts()}"
+                        "startMinecraft pre-check $serverId alive=$alive portFree=$portFree status=${server.status} facts=${JvmHostClient.describeFacts()}"
                     )
                 } catch (_: Exception) {}
                 reservedWorkDir.mkdirs()
@@ -324,7 +325,7 @@ class ServerService : Service() {
         try {
             if (!NetworkUtils.isPortAvailable(server.port)) {
                 if (EmbeddedProcessManager.isRunning(serverId) ||
-                    InProcessServer.isRunning(serverId)
+                    JvmHostClient.isRunning(serverId)
                 ) {
                     log(serverId, "Server already running (port ${server.port} busy with it) - duplicate start skipped")
                     try {
@@ -395,7 +396,7 @@ class ServerService : Service() {
         val jarFile = File(workDir, jar)
         val inProcessResult = try {
             log(serverId, "Starting in-process JVM (Mojo approach, no exec)...")
-            InProcessServer.start(
+            JvmHostClient.start(
                 this@ServerService, serverId, jarFile, workDir,
                 server.config.maxMemory, server.config.minMemory,
                 server.config.javaArgs, version,
@@ -531,9 +532,10 @@ class ServerService : Service() {
                                 // is typically code -10 (OverlappingFileLock on
                                 // session.lock / dirty static state) with an empty
                                 // Paper section above.
-                                val nativeErr = try { com.pockethost.app.jvm.PocketJvm.lastError() } catch (_: Exception) { "" }
+                                val nativeErr = try { JvmHostClient.lastError() } catch (_: Exception) { "" }
                                 if (nativeErr.isNotBlank()) log(serverId, "Cause: $nativeErr")
                                 log(serverId, "Server died right after start - see the cause above (often: busy port or bad Java).")
+                                releaseJvm(serverId)
                                 if (nativeErr.contains("OverlappingFileLock") || nativeErr.contains("session.lock") ||
                                     nativeErr.contains("Already bootstrapped") || nativeErr.contains("code -10")
                                 ) {
@@ -734,13 +736,13 @@ class ServerService : Service() {
                 try {
                     Log.i(
                         "ServerService",
-                        "stopServer: sending stop to $serverId facts=${InProcessServer.describeFacts()}"
+                        "stopServer: sending stop to $serverId facts=${JvmHostClient.describeFacts()}"
                     )
                     // FAIL 17:44: phase1 MUST set stopRequested at once.
                     // sendInput("stop") alone never sets the flag -> 60s with stopReq=false,
                     // the stopRequested+portFree branch dead, fast-path held alive=true.
                     try {
-                        InProcessServer.requestStop(serverId)
+                        JvmHostClient.requestStop(serverId)
                     } catch (_: Exception) {}
                     val stopCmd = try {
                         val s = repository.getServer(serverId).first()
@@ -799,15 +801,21 @@ class ServerService : Service() {
                     // awaitStop blocks without per-5s logcat facts; emit one summary.
                     var stoppedClean = false
                     try {
-                        stoppedClean = InProcessServer.awaitStop(60_000)
+                        stoppedClean = JvmHostClient.awaitStop(60_000)
                     } catch (_: Exception) {
                         stoppedClean = false
+                    }
+                    // The port is free once saving STARTS; the :jvm process is
+                    // ended right after, so wait until the world is written.
+                    if (JvmHostClient.owns(serverId)) {
+                        val saved = JvmHostClient.awaitSaved(90_000)
+                        if (!saved) log(serverId, "WARN: no 'world saved' confirmation in 90s - ending the Java process anyway.")
                     }
                     // awaitStop blocks without per-5s logcat facts; emit one summary.
                     try {
                         Log.i(
                             "ServerService",
-                            "stopServer wait done stoppedClean=$stoppedClean $serverId alive=${EmbeddedProcessManager.isRunning(serverId)} facts=${InProcessServer.describeFacts()}"
+                            "stopServer wait done stoppedClean=$stoppedClean $serverId alive=${EmbeddedProcessManager.isRunning(serverId)} facts=${JvmHostClient.describeFacts()}"
                         )
                     } catch (_: Exception) {}
                     if (!stoppedClean && EmbeddedProcessManager.isRunning(serverId)) {
@@ -832,10 +840,10 @@ class ServerService : Service() {
                         // workers settle in background; next Start waits up to 12s
                         // for thread death. An ERROR badge here only scares the user
                         // after a clean manual Stop.
-                        val workerAlive = try { InProcessServer.isWorkerAlive() } catch (_: Exception) { false }
-                        if (wasRunning && workerAlive) {
-                            log(serverId, "Server stopped (worker thread settling in background - if next Start says 'still finishing', wait a few seconds or restart the app).")
-                        } else if (wasRunning) {
+                        // The world is saved: end the :jvm process, so its parked
+                        // Paper thread is gone and the next Start gets a clean JVM.
+                        releaseJvm(serverId, waitForSave = false)
+                        if (wasRunning) {
                             log(serverId, "Server stopped")
                         } else {
                             log(serverId, "Server not running")
@@ -846,7 +854,12 @@ class ServerService : Service() {
                     }
                     repository.updateServerStatus(serverId, ServerStatus.STOPPING)
                     log(serverId, "Server still stopping, forcing...")
-                    EmbeddedProcessManager.stop(serverId)
+                    if (JvmHostClient.owns(serverId)) {
+                        // No answer to stop for 60 s: end the Java process.
+                        JvmHostClient.shutdownProcess(this@ServerService, graceful = false)
+                    } else {
+                        EmbeddedProcessManager.stop(serverId)
+                    }
                     repository.updateTermuxExecutionId(serverId, null)
                     repository.updateServerStatus(serverId, ServerStatus.STOPPED)
                     log(serverId, "Server stopped")
@@ -898,7 +911,7 @@ class ServerService : Service() {
         // (b) 30s grace - fresh Paper writes markers/binds the port up to ~30s, while
         // in the first seconds facts do not exist yet (no Done/port) - do not kill.
         // Without this: silence 10s into a new start -> "Process finished" -> STOPPED.
-        val mySeq = try { InProcessServer.currentSeq() } catch (_: Exception) { -1L }
+        val mySeq = JvmHostClient.generation
         serviceScope.launch {
             var emptyCount = 0
             var ticks = 0
@@ -911,15 +924,14 @@ class ServerService : Service() {
                 try {
                     val server = repository.getServer(serverId).first()
                     if (server == null || server.status != ServerStatus.RUNNING) break
-                    try {
-                        if (InProcessServer.currentSeq() != mySeq) break
-                    } catch (_: Exception) {}
+                    if (JvmHostClient.generation != mySeq) break
                     ticks++
                     if (!EmbeddedProcessManager.isRunning(serverId)) {
                         if (ticks <= 6) continue
                         emptyCount++
                         if (emptyCount >= 2) {
                             log(serverId, "Process finished")
+                            releaseJvm(serverId)
                             repository.updateServerStatus(serverId, ServerStatus.STOPPED)
                             onUnexpectedStop(server)
                             break
@@ -949,6 +961,21 @@ class ServerService : Service() {
                     }
                 } catch (_: Exception) {}
             }
+        }
+    }
+
+    /**
+     * Ends the :jvm process when it hosted [serverId] and nothing runs there
+     * any more - after the world is saved (console "stop" ends up here too).
+     */
+    private fun releaseJvm(serverId: String, waitForSave: Boolean = true) {
+        try {
+            if (JvmHostClient.owns(serverId) && !JvmHostClient.isRunning(serverId)) {
+                if (waitForSave) JvmHostClient.awaitSaved(90_000)
+                JvmHostClient.shutdownProcess(this, graceful = false)
+            }
+        } catch (e: Exception) {
+            Log.w("ServerService", "releasing the jvm process failed", e)
         }
     }
 

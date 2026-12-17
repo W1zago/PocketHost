@@ -2,7 +2,7 @@ package com.pockethost.app.embedded
 
 import android.content.Context
 import android.util.Log
-import com.pockethost.app.jvm.InProcessServer
+import com.pockethost.app.jvm.JvmHostClient
 import java.io.File
 
 /**
@@ -42,7 +42,7 @@ object EmbeddedProcessManager {
 
     fun isRunning(serverId: String): Boolean = synchronized(lock) {
         // In-process JVM (Mojo approach) lives separately from the ProcessBuilder map
-        if (InProcessServer.isRunning(serverId)) return true
+        if (JvmHostClient.isRunning(serverId)) return true
         val r = running[serverId] ?: return false
         try { r.process.isAlive } catch (_: Exception) { false }
     }
@@ -51,11 +51,11 @@ object EmbeddedProcessManager {
         // sweep the dead
         val dead = running.filterValues { try { !it.process.isAlive } catch (_: Exception) { true } }.keys.toList()
         dead.forEach { running.remove(it) }
-        running.size + (if (InProcessServer.isRunning()) 1 else 0)
+        running.size + (if (JvmHostClient.isRunning()) 1 else 0)
     }
 
     fun getSession(serverId: String): EmbeddedSession? = synchronized(lock) {
-        if (InProcessServer.isRunning(serverId)) {
+        if (JvmHostClient.isRunning(serverId)) {
             return EmbeddedSession(serverId, null)
         }
         running[serverId]?.session
@@ -69,9 +69,9 @@ object EmbeddedProcessManager {
      */
     fun canStartMinecraft(serverId: String): Pair<Boolean, String> {
         try {
-            val liveId = InProcessServer.serverId
-            if (InProcessServer.isRunning() && liveId != null && liveId != serverId) {
-                return false to "Stop the other server first (different classpath, apk restart needed)"
+            val liveId = JvmHostClient.serverId()
+            if (JvmHostClient.isRunning() && liveId != null && liveId != serverId) {
+                return false to "Stop the other Minecraft server first (one runs at a time)"
             }
         } catch (_: Exception) {}
         val count = try { runningCount() } catch (_: Exception) { 0 }
@@ -436,8 +436,8 @@ object EmbeddedProcessManager {
     fun sendInput(serverId: String, data: String): Boolean {
         if (data.trim().lowercase() in STOP_COMMANDS) markStopRequested(serverId)
         // In-process server reads System.in of the JVM, not the process pipe
-        if (InProcessServer.isRunning(serverId)) {
-            return InProcessServer.sendInput(serverId, data)
+        if (JvmHostClient.isRunning(serverId)) {
+            return JvmHostClient.sendInput(serverId, data)
         }
         val holder = synchronized(lock) { running[serverId] } ?: return false
         return try {
@@ -456,8 +456,8 @@ object EmbeddedProcessManager {
     fun sendRaw(serverId: String, bytes: ByteArray): Boolean {
         // Ctrl+C / Ctrl+D close the shell on purpose: not a crash.
         if (bytes.size == 1 && (bytes[0] == 3.toByte() || bytes[0] == 4.toByte())) markStopRequested(serverId)
-        if (InProcessServer.isRunning(serverId)) {
-            return InProcessServer.sendRaw(serverId, bytes)
+        if (JvmHostClient.isRunning(serverId)) {
+            return JvmHostClient.sendRaw(serverId, bytes)
         }
         val holder = synchronized(lock) { running[serverId] } ?: return false
         return try {
@@ -474,8 +474,8 @@ object EmbeddedProcessManager {
     fun stop(serverId: String): Boolean {
         // In-process server stops via "stop" into System.in (System.exit trap),
         // killing the JVM thread forcibly is unsafe - same as Mojo.
-        if (InProcessServer.isRunning(serverId)) {
-            return InProcessServer.stop(serverId)
+        if (JvmHostClient.isRunning(serverId)) {
+            return JvmHostClient.stop(serverId)
         }
         val holder = synchronized(lock) { running.remove(serverId) } ?: return false
         return try {

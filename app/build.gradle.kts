@@ -127,6 +127,8 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        // IJvmHost: main process <-> Minecraft JVM in the ":jvm" process
+        aidl = true
     }
 
 }

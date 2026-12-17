@@ -1174,6 +1174,40 @@ object InProcessServer {
         } catch (_: Exception) { true }
     }
 
+    /**
+     * After a stop: true once the world is on disk, so the :jvm process may be
+     * ended. [awaitStop] returns as soon as the port is free, while the world
+     * is still being written - fine while the JVM lived on, data loss when the
+     * process is killed. Saved means: the worker thread is gone, or
+     * "All dimensions are saved" (vanilla/Paper/Fabric 1.17+) was logged after
+     * the last "Done (" and the log then stayed quiet for [quietMs] (Paper
+     * flushes region I/O right after that line). False on timeout.
+     */
+    fun awaitSaved(timeoutMs: Long, quietMs: Long = 3_000): Boolean {
+        val wd = workDirRef ?: return true
+        val logFile = File(wd, "server.log")
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var lastLen = -1L
+        var quietSince = System.currentTimeMillis()
+        while (System.currentTimeMillis() < deadline) {
+            if (!mcThreadAlive()) return true
+            val now = System.currentTimeMillis()
+            val len = try { logFile.length() } catch (_: Exception) { -1L }
+            if (len != lastLen) {
+                lastLen = len
+                quietSince = now
+            }
+            val tail = readTail(logFile, 64 * 1024)
+            val savedPos = tail.lastIndexOf("All dimensions are saved")
+            if (savedPos >= 0 && savedPos > tail.lastIndexOf("Done (") && now - quietSince >= quietMs) {
+                return true
+            }
+            try { Thread.sleep(300) } catch (_: InterruptedException) { break }
+        }
+        try { Log.w(TAG, "awaitSaved timeout: ${describeFacts()}") } catch (_: Exception) {}
+        return false
+    }
+
     @Synchronized
     private fun appendLog(logFile: File, text: String) {
         try {

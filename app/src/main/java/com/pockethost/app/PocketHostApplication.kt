@@ -44,6 +44,9 @@ class PocketHostApplication : Application() {
             } catch (_: Exception) {}
             defaultHandler?.uncaughtException(thread, throwable)
         }
+        // The ":jvm" process only hosts the Minecraft JVM (JvmHostService):
+        // no server list there - DataStore must have one writer process.
+        if (isJvmProcess()) return
         // Single init with sensible fallback: if DataStore is corrupted - wipe
         // files once and retry. If the second attempt also fails - leave
         // uninitialized (getRepositoryOrNull() == null, isRepositoryInitialized == false),
@@ -64,6 +67,16 @@ class PocketHostApplication : Application() {
         }
         try { createNotificationChannel() } catch (_: Exception) {}
         try { checkLegacyServers() } catch (_: Exception) {}
+    }
+
+    private fun isJvmProcess(): Boolean {
+        val name = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Application.getProcessName()
+            else java.io.File("/proc/self/cmdline").readText().trimEnd('\u0000')
+        } catch (_: Exception) {
+            ""
+        }
+        return name.endsWith(":jvm")
     }
 
     private fun checkLegacyServers() {
