@@ -136,9 +136,7 @@ class ServerAdapter(
                 }
 
                 // State machine: buttons follow ACTUAL state (pr.md).
-                btnStart.isEnabled = server.status == ServerStatus.STOPPED || server.status == ServerStatus.ERROR
-                btnStop.isEnabled = server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING
-                btnRestart.isEnabled = server.status == ServerStatus.RUNNING
+                com.pockethost.app.ui.PowerButtons.apply(server.status, btnStart, btnStop, btnRestart)
             }
         }
 

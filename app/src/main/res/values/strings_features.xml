@@ -70,4 +70,5 @@
     <string name="uptime_m">%1$dm</string>
     <string name="uptime_hm">%1$dh %2$dm</string>
     <string name="uptime_dh">%1$dd %2$dh</string>
+    <string name="restarting">Restarting…</string>
 </resources>

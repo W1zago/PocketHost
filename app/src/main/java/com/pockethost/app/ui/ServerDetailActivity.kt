@@ -425,11 +425,10 @@ class ServerDetailActivity : AppCompatActivity() {
             } else {
                 "—"
             }
-            btnStart.isEnabled = server.status == ServerStatus.STOPPED || server.status == ServerStatus.ERROR
-            btnStop.isEnabled = server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING
-            btnRestart.isEnabled = server.status == ServerStatus.RUNNING
+            PowerButtons.apply(server.status, btnStart, btnStop, btnRestart)
             // IP -> IP view (serverIpAddress + tvBindAddress).
-            serverIpAddress.text = "$deviceIp:${server.port}"
+            // Port has its own chip next to the name; the narrow hero tile shows only the IP.
+            serverIpAddress.text = deviceIp
             // LAN bind line uses the real device IP + this server's port.
             tvBindAddress.text = "$deviceIp:${server.port}"
             // Bound socket row: real wildcard bind + port (TCP).
@@ -504,9 +503,9 @@ class ServerDetailActivity : AppCompatActivity() {
         val id = serverId ?: return
         if (restarting) return
         restarting = true
-        binding.btnRestart.isEnabled = false
-        try { binding.btnRestart.text = "Restarting..." } catch (_: Exception) {}
-        Toast.makeText(this, "Restarting...", Toast.LENGTH_SHORT).show()
+        PowerButtons.setActive(binding.btnRestart, false)
+        binding.btnRestart.text = getString(R.string.restarting)
+        Toast.makeText(this, getString(R.string.restarting), Toast.LENGTH_SHORT).show()
         stopServer()
         lifecycleScope.launch {
             // Old code waited only isRunning up to 15s and always called
@@ -544,9 +543,7 @@ class ServerDetailActivity : AppCompatActivity() {
                 try { repository.getServer(id).first()?.let { updateUI(it) } } catch (_: Exception) {}
             }
             restarting = false
-            try { binding.btnRestart.text = getString(R.string.restart) } catch (_: Exception) {
-                try { binding.btnRestart.text = "Restart" } catch (_: Exception) {}
-            }
+            binding.btnRestart.text = getString(R.string.restart)
         }
     }
 
@@ -734,7 +731,7 @@ class ServerDetailActivity : AppCompatActivity() {
             val port = currentServer?.port
             binding.tvBindAddress.text = if (port != null) "$ipAddress:$port" else ipAddress
             // Hero row serverIpAddress is also IP.
-            binding.serverIpAddress.text = if (port != null) "$ipAddress:$port" else ipAddress
+            binding.serverIpAddress.text = ipAddress
             if (port != null) binding.tvBoundSocket.text = "0.0.0.0:$port [TCP/UDP]"
         } catch (_: Exception) {}
     }

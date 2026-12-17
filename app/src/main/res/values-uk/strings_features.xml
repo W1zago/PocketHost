@@ -70,4 +70,5 @@
     <string name="uptime_m">%1$d хв</string>
     <string name="uptime_hm">%1$d год %2$d хв</string>
     <string name="uptime_dh">%1$d д %2$d год</string>
+    <string name="restarting">Перезапуск…</string>
 </resources>

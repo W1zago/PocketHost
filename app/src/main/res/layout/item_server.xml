@@ -191,82 +191,117 @@
 
         </LinearLayout>
 
-        <!-- Actions: Start / Stop / Restart / Logs / Files (horizontal scroll on small phones) -->
-        <HorizontalScrollView
+        <!-- Actions: one Start-or-Stop button (only the one that fits the state is
+             shown) + icon buttons, so nothing is clipped or hidden behind a scroll. -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:scrollbars="none"
-            android:clipToPadding="false">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingEnd="4dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStart"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/start"
+                android:textSize="13sp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                app:icon="@drawable/ic_play_arrow"
+                app:iconSize="18dp"
+                app:iconPadding="6dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/on_primary"
+                style="@style/PocketHost.Button.Start" />
 
-                <Button
-                    android:id="@+id/btnStart"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:minWidth="88dp"
-                    android:text="@string/start"
-                    android:textSize="13sp"
-                    android:drawableStart="@drawable/ic_play_arrow"
-                    android:drawablePadding="6dp"
-                    style="@style/PocketHost.Button.Start" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStop"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:visibility="gone"
+                android:text="@string/stop"
+                android:textSize="13sp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                app:icon="@drawable/ic_stop"
+                app:iconSize="18dp"
+                app:iconPadding="6dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/error"
+                style="@style/PocketHost.Button.Destructive" />
 
-                <Button
-                    android:id="@+id/btnStop"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:minWidth="88dp"
-                    android:text="@string/stop"
-                    android:textSize="13sp"
-                    android:drawableStart="@drawable/ic_stop"
-                    android:drawablePadding="6dp"
-                    style="@style/PocketHost.Button.Destructive" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRestart"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:padding="0dp"
+                android:contentDescription="@string/restart"
+                android:tooltipText="@string/restart"
+                app:icon="@drawable/ic_restart"
+                app:iconSize="20dp"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/primary"
+                style="@style/PocketHost.Button.Tonal" />
 
-                <Button
-                    android:id="@+id/btnRestart"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:minWidth="48dp"
-                    android:text="@string/restart"
-                    android:textSize="13sp"
-                    android:drawableStart="@drawable/ic_restart"
-                    android:drawablePadding="6dp"
-                    style="@style/PocketHost.Button.Tonal" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConsole"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:padding="0dp"
+                android:contentDescription="@string/console"
+                android:tooltipText="@string/console"
+                app:icon="@drawable/ic_terminal"
+                app:iconSize="20dp"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/secondary"
+                style="@style/PocketHost.Button.Tonal" />
 
-                <Button
-                    android:id="@+id/btnConsole"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:minWidth="48dp"
-                    android:text="@string/ui_logs"
-                    android:textSize="13sp"
-                    android:drawableStart="@drawable/ic_terminal"
-                    android:drawablePadding="6dp"
-                    style="@style/PocketHost.Button.Tonal" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFiles"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:padding="0dp"
+                android:contentDescription="@string/files"
+                android:tooltipText="@string/files"
+                app:icon="@drawable/ic_folder"
+                app:iconSize="20dp"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/tertiary"
+                style="@style/PocketHost.Button.Tonal" />
 
-                <Button
-                    android:id="@+id/btnFiles"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:minWidth="48dp"
-                    android:text="@string/files"
-                    android:textSize="13sp"
-                    android:drawableStart="@drawable/ic_folder"
-                    android:drawablePadding="6dp"
-                    style="@style/PocketHost.Button.Tonal" />
-
-            </LinearLayout>
-
-        </HorizontalScrollView>
+        </LinearLayout>
 
     </LinearLayout>
 

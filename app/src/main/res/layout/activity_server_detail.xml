@@ -256,8 +256,7 @@
                                     android:fontFeatureSettings="tnum"
                                     android:ellipsize="end"
                                     android:singleLine="true"
-                                    android:maxLines="1"
-                                    android:textIsSelectable="true" />
+                                    android:maxLines="1" />
 
                             </LinearLayout>
 
@@ -712,23 +711,29 @@
                                 android:fontFamily="@font/jetbrains_mono_family"
                                 android:fontFeatureSettings="tnum"
                                 android:ellipsize="middle"
-                                android:maxLines="1"
-                                android:textIsSelectable="true" />
+                                android:singleLine="true"
+                                android:maxLines="1" />
 
                         </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnCopyGateway"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="48dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:minWidth="0dp"
                             android:layout_marginStart="8dp"
-                            android:text="@string/ui_copy"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/jetbrains_mono_family"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:padding="0dp"
+                            android:contentDescription="@string/ui_copy"
+                            android:tooltipText="@string/ui_copy"
                             app:cornerRadius="8dp"
                             app:icon="@drawable/ic_content_copy"
-                            app:iconSize="15dp"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="20dp"
                             app:iconTint="@color/primary"
                             android:textColor="@color/on_surface"
                             style="@style/PocketHost.Button.Tonal" />
@@ -924,7 +929,6 @@
                         android:layout_height="wrap_content"
                         android:minHeight="48dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
                         android:text="@string/stop"
                         android:textSize="11sp"
                         android:fontFamily="@font/jetbrains_mono_family"

@@ -52,6 +52,13 @@ class MainActivity : AppCompatActivity() {
     private var filterQuery: String = ""
     private var filterTag: String = "ALL"
     private var sortMode: String = "By Status"
+
+    // "By Status" order is frozen while the user is on the screen: otherwise a card
+    // jumps away right after Start/Stop and the next tap lands on another server.
+    // It is re-ranked on return to the screen, on a sort change and when servers
+    // are added or removed.
+    private var statusRank: Map<String, Int> = emptyMap()
+    private var reRankByStatus = true
     private val repository by lazy {
         // Unified safe access (see PocketHostApplication.getRepositoryOrNull).
         PocketHostApplication.getRepositoryOrNull() ?: run {
@@ -104,6 +111,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // gate removed: built-in terminal does not need Termux
+        reRankByStatus = true
+        if (fullServers.isNotEmpty()) applyFilters()
     }
 
     private fun setupToolbar() {
@@ -180,6 +189,7 @@ class MainActivity : AppCompatActivity() {
         binding.sortInput.setAdapter(sortAdapter)
         binding.sortInput.setOnItemClickListener { _, _, position, _ ->
             sortMode = sorts[position]
+            reRankByStatus = true
             applyFilters()
         }
     }
@@ -211,20 +221,26 @@ class MainActivity : AppCompatActivity() {
             list = when (sortMode) {
                 "By Name" -> list.sortedBy { it.name.lowercase() }
                 "By Port" -> list.sortedBy { it.port }
-                else -> list.sortedWith(
-                    compareBy(
-                        {
-                            when (it.status) {
-                                ServerStatus.RUNNING -> 0
-                                ServerStatus.STARTING -> 1
-                                ServerStatus.STOPPING -> 2
-                                ServerStatus.ERROR -> 3
-                                else -> 4
-                            }
-                        },
-                        { it.name.lowercase() }
-                    )
-                )
+                else -> {
+                    if (reRankByStatus || fullServers.map { it.id }.toSet() != statusRank.keys) {
+                        statusRank = fullServers.sortedWith(
+                            compareBy(
+                                {
+                                    when (it.status) {
+                                        ServerStatus.RUNNING -> 0
+                                        ServerStatus.STARTING -> 1
+                                        ServerStatus.STOPPING -> 2
+                                        ServerStatus.ERROR -> 3
+                                        else -> 4
+                                    }
+                                },
+                                { it.name.lowercase() }
+                            )
+                        ).mapIndexed { i, srv -> srv.id to i }.toMap()
+                        reRankByStatus = false
+                    }
+                    list.sortedBy { statusRank[it.id] ?: Int.MAX_VALUE }
+                }
             }
             serverAdapter.submitList(list)
             val isEmpty = list.isEmpty()

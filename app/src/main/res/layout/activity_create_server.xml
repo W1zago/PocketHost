@@ -343,6 +343,11 @@
                             android:layout_gravity="center_vertical"
                             android:text="@string/ui_verify"
                             android:textSize="12sp"
+                            android:maxLines="1"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
                             style="@style/PocketHost.Button.Tonal" />
 
                     </LinearLayout>
@@ -625,6 +630,9 @@
                         android:layout_height="48dp"
                         android:layout_weight="1"
                         android:text="@string/ui_cancel"
+                        android:maxLines="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         style="@style/PocketHost.Button.Tonal" />
 
                     <com.google.android.material.button.MaterialButton
@@ -634,6 +642,9 @@
                         android:layout_weight="2"
                         android:layout_marginStart="8dp"
                         android:text="@string/create_server"
+                        android:maxLines="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         style="@style/PocketHost.Button.Primary" />
 
                 </LinearLayout>
