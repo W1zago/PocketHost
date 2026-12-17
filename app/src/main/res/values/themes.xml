@@ -28,6 +28,57 @@
         <!-- Design fonts: Inter for UI, JetBrains Mono for technical data. -->
         <item name="android:fontFamily">@font/inter_family</item>
         <item name="fontFamily">@font/inter_family</item>
+        <!-- Dialogs and popup menus in the app palette instead of grey defaults. -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.PocketHost.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.PocketHost.Dialog</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+        <item name="popupMenuStyle">@style/PocketHost.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/PocketHost.PopupMenu</item>
+    </style>
+
+    <style name="ThemeOverlay.PocketHost.Dialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:colorBackground">@color/surface_container</item>
+        <item name="colorSurface">@color/surface_container</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="android:textColorPrimary">@color/on_surface</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant</item>
+        <item name="textColorAlertDialogListItem">@color/on_surface</item>
+        <item name="android:textColorAlertDialogListItem">@color/on_surface</item>
+        <item name="android:fontFamily">@font/inter_family</item>
+        <item name="fontFamily">@font/inter_family</item>
+        <item name="android:windowTitleStyle">@style/PocketHost.DialogTitle</item>
+        <item name="android:colorBackgroundFloating">@color/surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container</item>
+        <item name="buttonBarPositiveButtonStyle">@style/PocketHost.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/PocketHost.DialogButton.Muted</item>
+        <item name="buttonBarNeutralButtonStyle">@style/PocketHost.DialogButton.Muted</item>
+    </style>
+
+    <style name="PocketHost.DialogTitle" parent="RtlOverlay.DialogWindowTitle.AppCompat">
+        <item name="android:textAppearance">@style/PocketHost.DialogTitle.Text</item>
+    </style>
+
+    <style name="PocketHost.DialogTitle.Text" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <style name="PocketHost.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PocketHost.DialogButton.Muted">
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="PocketHost.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+        <item name="android:popupElevation">6dp</item>
     </style>
 
     <!-- Reusable PocketHost components (rounded per design: cards 16dp, controls 8dp, pills full) -->

@@ -177,7 +177,6 @@ class FileEditorActivity : AppCompatActivity() {
             .setMessage(getString(R.string.ed_unsaved_msg, file.name))
             .setPositiveButton(getString(R.string.ed_save)) { _, _ -> save(closeAfter = true) }
             .setNegativeButton(getString(R.string.ed_discard)) { _, _ -> finish() }
-            .setNeutralButton(getString(R.string.ui_cancel), null)
             .show()
     }
 }
