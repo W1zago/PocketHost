@@ -370,7 +370,22 @@ class FileManagerActivity : AppCompatActivity() {
         if (items.isEmpty()) Toast.makeText(this, getString(R.string.fm_empty), Toast.LENGTH_SHORT).show()
     }
 
+    // Set when a file goes to the editor: the list (size, date) is refreshed on return.
+    private var refreshOnResume = false
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshOnResume) { refreshOnResume = false; refresh() }
+    }
+
     private fun openItem(item: FileItem) {
+        // Local text files open in the editor; binary, huge and legacy SAF files
+        // keep the read-only viewer below.
+        if (!selectMode && item.file != null && FileEditorActivity.isEditableText(item.file)) {
+            refreshOnResume = true
+            startActivity(FileEditorActivity.intent(this, item.file))
+            return
+        }
         try {
             val text: String? = when {
                 item.file != null -> try { item.file.takeIf { it.length() < 2 * 1024 * 1024 }?.readText()?.take(20000) } catch (_: Exception) { null }

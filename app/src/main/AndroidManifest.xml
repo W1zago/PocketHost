@@ -64,6 +64,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.FileEditorActivity"
+            android:parentActivityName=".ui.FileManagerActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.ConsoleActivity"
             android:parentActivityName=".ui.ServerDetailActivity"
             android:windowSoftInputMode="adjustNothing" />

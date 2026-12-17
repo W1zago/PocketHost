@@ -190,4 +190,13 @@
         <item quantity="other">%d items</item>
     </plurals>
     <string name="error_banner">Error · open the console ›\n%1$s</string>
+    <string name="ed_save">Save</string>
+    <string name="ed_saved">Saved</string>
+    <string name="ed_save_failed">Could not save the file</string>
+    <string name="ed_read_failed">Could not open the file</string>
+    <string name="ed_modified">Not saved</string>
+    <string name="ed_unsaved_title">Save changes?</string>
+    <string name="ed_unsaved_msg">%1$s has unsaved changes.</string>
+    <string name="ed_discard">Don\'t save</string>
+    <string name="ed_empty_hint">Empty file</string>
 </resources>
