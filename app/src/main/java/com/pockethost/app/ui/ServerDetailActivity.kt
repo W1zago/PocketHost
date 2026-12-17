@@ -461,12 +461,7 @@ class ServerDetailActivity : AppCompatActivity() {
             serverStatus.text = label
             serverStatus.setTextColor(ContextCompat.getColor(this@ServerDetailActivity, labelRes))
             // Uptime is real: now - lastStarted while running.
-            val lastStarted = server.lastStarted
-            serverUptime.text = if ((server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING) && lastStarted != null) {
-                formatUptime(System.currentTimeMillis() - lastStarted)
-            } else {
-                "—"
-            }
+            serverUptime.text = UptimeFormat.text(this@ServerDetailActivity, server)
             PowerButtons.apply(server.status, btnStart, btnStop, btnRestart)
             // IP -> IP view (serverIpAddress + tvBindAddress).
             // Port has its own chip next to the name; the narrow hero tile shows only the IP.
@@ -508,7 +503,6 @@ class ServerDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun formatUptime(millis: Long): String = UptimeFormat.format(this, millis)
 
     private fun startServer() {
         serverId?.let { id ->
@@ -875,15 +869,10 @@ class ServerDetailActivity : AppCompatActivity() {
         try {
             // Uptime tile: real, from lastStarted while running.
             val server = currentServer
-            val lastStarted = server?.lastStarted
-            binding.tileUptime.text = if (
-                (server?.status == ServerStatus.RUNNING || server?.status == ServerStatus.STARTING) &&
-                lastStarted != null
-            ) {
-                formatUptime(System.currentTimeMillis() - lastStarted)
-            } else {
-                "—"
-            }
+            val uptime = server?.let { UptimeFormat.text(this, it) } ?: "\u2014"
+            binding.tileUptime.text = uptime
+            // The hero line is bound on data changes only; keep it ticking too.
+            binding.serverUptime.text = uptime
             // Memory of the Minecraft process (:jvm) against the phone's RAM.
             // Was Runtime of the app itself - the server's JVM has its own heap.
             val runtime = Runtime.getRuntime()

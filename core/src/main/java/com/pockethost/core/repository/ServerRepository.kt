@@ -186,7 +186,7 @@ class ServerRepository(private val context: Context) {
             changed = true
             map + (id to server.copy(
                 status = status,
-                lastStarted = if (status == ServerStatus.RUNNING) System.currentTimeMillis() else server.lastStarted
+                lastStarted = if (startsNewRun(server.status, status)) System.currentTimeMillis() else server.lastStarted
             ))
         }
         if (changed) persist()
@@ -218,5 +218,18 @@ class ServerRepository(private val context: Context) {
         loaded.await()
         servers.value = emptyMap()
         try { context.dataStore.edit { it.remove(SERVERS_KEY) } } catch (_: Exception) {}
+    }
+
+    companion object {
+        /**
+         * A run starts when the server leaves stopped/error for starting or
+         * running. Repeating RUNNING (status reconcile on app start) or
+         * STARTING -> RUNNING keeps the original start time, so uptime does
+         * not jump back to "just now".
+         */
+        fun startsNewRun(old: ServerStatus, new: ServerStatus): Boolean {
+            val active = setOf(ServerStatus.STARTING, ServerStatus.RUNNING)
+            return new in active && old !in active
+        }
     }
 }

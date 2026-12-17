@@ -33,6 +33,22 @@ class ServerAdapter(
         holder.bind(getItem(position))
     }
 
+    override fun onBindViewHolder(holder: ServerViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_UPTIME }) holder.bindUptime(getItem(position))
+        else super.onBindViewHolder(holder, position, payloads)
+    }
+
+    /** Redraws only the uptime of running servers (it changes with time, not with data). */
+    fun refreshUptime() {
+        currentList.forEachIndexed { i, s ->
+            if (s.status == ServerStatus.RUNNING || s.status == ServerStatus.STARTING) notifyItemChanged(i, PAYLOAD_UPTIME)
+        }
+    }
+
+    companion object {
+        private const val PAYLOAD_UPTIME = "uptime"
+    }
+
     inner class ServerViewHolder(
         private val binding: ItemServerBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -98,15 +114,8 @@ class ServerAdapter(
                 serverStatus.setTextColor(labelFg)
                 statusDot.background = dotDrawable
 
-                // Uptime (real: now - lastStarted while running) + last run.
+                bindUptime(server)
                 val lastStarted = server.lastStarted
-                if ((server.status == ServerStatus.RUNNING || server.status == ServerStatus.STARTING) && lastStarted != null) {
-                    serverUptime.text = formatUptime(System.currentTimeMillis() - lastStarted)
-                } else if (server.status == ServerStatus.STOPPING) {
-                    serverUptime.text = "…"
-                } else {
-                    serverUptime.text = "—"
-                }
                 if (lastStarted != null) {
                     val dateFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
                     serverLastStarted.text = dateFormat.format(Date(lastStarted))
@@ -143,8 +152,10 @@ class ServerAdapter(
             }
         }
 
-        private fun formatUptime(millis: Long): String =
-            com.pockethost.app.ui.UptimeFormat.format(itemView.context, millis)
+        fun bindUptime(server: Server) {
+            binding.serverUptime.text = com.pockethost.app.ui.UptimeFormat.text(itemView.context, server)
+        }
+
     }
 
     private class ServerDiffCallback : DiffUtil.ItemCallback<Server>() {

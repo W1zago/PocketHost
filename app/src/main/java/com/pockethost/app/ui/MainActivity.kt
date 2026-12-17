@@ -22,6 +22,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.pockethost.app.PocketHostApplication
@@ -106,6 +107,19 @@ class MainActivity : AppCompatActivity() {
         autoRequestBatteryIfNeeded()
         observeServers()
         autoRequestOnStartup()
+        tickUptime()
+    }
+
+    /** Uptime depends on the clock, not on data: redraw it while the list is visible. */
+    private fun tickUptime() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    serverAdapter.refreshUptime()
+                    delay(15_000)
+                }
+            }
+        }
     }
 
     override fun onResume() {
