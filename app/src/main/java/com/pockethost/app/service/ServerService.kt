@@ -253,6 +253,8 @@ class ServerService : Service() {
 
     private suspend fun startMinecraft(serverId: String, workDir: File) {
         val server = repository.getServer(serverId).first() ?: return
+        // Where this boot's log begins: "Done" before it belongs to an older run.
+        val bootLogOffset = File(workDir, "server.log").let { if (it.isFile) it.length() else 0L }
 
         // eula + properties in the internal folder.
         // online-mode / view-distance are taken from the saved config ON EVERY
@@ -424,8 +426,9 @@ class ServerService : Service() {
         }
         if (inProcessResult == InProcessServer.StartResult.STARTED) {
             repository.updateTermuxExecutionId(serverId, (System.currentTimeMillis() % Int.MAX_VALUE).toInt())
-            repository.updateServerStatus(serverId, ServerStatus.RUNNING)
+            // Stays STARTING until the world is loaded ("Done"), see watchReady.
             log(serverId, "Server started (in-process JVM) jar=$jar")
+            watchReady(serverId, workDir, bootLogOffset, server.port)
             startLivenessPoll(serverId)
             // Fast crash (bad Java, broken world, repeated port bind):
             // do not hang in RUNNING - cause is already in the log above, pin ERROR.
@@ -436,7 +439,9 @@ class ServerService : Service() {
                 delay(15000)
                 try {
                     val s = repository.getServer(serverId).first()
-                    if (s?.status == ServerStatus.RUNNING && !EmbeddedProcessManager.isRunning(serverId)) {
+                    if ((s?.status == ServerStatus.RUNNING || s?.status == ServerStatus.STARTING) &&
+                        !EmbeddedProcessManager.isRunning(serverId)
+                    ) {
                         // Double-check facts before ERROR: port or Done
                         // mean "alive, just a slow start".
                         var looksAlive = false
@@ -590,8 +595,8 @@ class ServerService : Service() {
             return
         }
         repository.updateTermuxExecutionId(serverId, (System.currentTimeMillis() % Int.MAX_VALUE).toInt())
-        repository.updateServerStatus(serverId, ServerStatus.RUNNING)
         log(serverId, "Server started (built-in terminal) jar=$jar")
+        watchReady(serverId, workDir, bootLogOffset, server.port)
         startLivenessPoll(serverId)
     }
 
@@ -904,6 +909,48 @@ class ServerService : Service() {
         } catch (_: Exception) { "192.168.0.100" }
     }
 
+    /**
+     * STARTING -> RUNNING when the server can take players: its log shows
+     * this boot's "Done (..)! For help" line. Port bound for a while is the
+     * fallback for cores that print something else. Gives up once the status
+     * leaves STARTING (stopped, crashed, ERROR).
+     */
+    private fun watchReady(serverId: String, workDir: File, logOffset: Long, port: Int) {
+        serviceScope.launch {
+            val started = System.currentTimeMillis()
+            val logFile = File(workDir, "server.log")
+            var from = logOffset
+            while (true) {
+                delay(1000)
+                try {
+                    val s = repository.getServer(serverId).first() ?: return@launch
+                    if (s.status != ServerStatus.STARTING) return@launch
+                    val len = if (logFile.isFile) logFile.length() else 0L
+                    if (len < from) from = 0L // log was rotated/cleared
+                    val ready = ServerReady.isDone(readLogTail(logFile, from)) ||
+                        (System.currentTimeMillis() - started > READY_PORT_FALLBACK_MS &&
+                            !NetworkUtils.isPortAvailable(port))
+                    if (ready) {
+                        repository.updateServerStatus(serverId, ServerStatus.RUNNING)
+                        return@launch
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun readLogTail(file: File, from: Long, max: Int = 256 * 1024): String = try {
+        RandomAccessFile(file, "r").use { raf ->
+            val len = raf.length()
+            if (len <= from) return ""
+            val start = maxOf(from, len - max)
+            raf.seek(start)
+            val buf = ByteArray((len - start).toInt())
+            raf.readFully(buf)
+            String(buf, Charsets.UTF_8)
+        }
+    } catch (_: Exception) { "" }
+
     private fun startLivenessPoll(serverId: String) {
         // STOP->START FIX 2026-09-07: old poll killed a fresh start.
         // Two guards: (a) stale-poll guard by seq - the previous boot poll
@@ -923,7 +970,9 @@ class ServerService : Service() {
                 delay(5000)
                 try {
                     val server = repository.getServer(serverId).first()
-                    if (server == null || server.status != ServerStatus.RUNNING) break
+                    if (server == null ||
+                        (server.status != ServerStatus.RUNNING && server.status != ServerStatus.STARTING)
+                    ) break
                     if (JvmHostClient.generation != mySeq) break
                     ticks++
                     if (!EmbeddedProcessManager.isRunning(serverId)) {
@@ -939,6 +988,8 @@ class ServerService : Service() {
                         continue
                     }
                     emptyCount = 0
+                    // Backups and scheduled restarts only once the world is up.
+                    if (server.status != ServerStatus.RUNNING) continue
                     val now = System.currentTimeMillis()
                     val cfg = server.config
                     if (!backupRunning.get() && ServerSchedule.isDue(lastBackupAt, cfg.autoBackupHours, now)) {
@@ -1082,6 +1133,8 @@ class ServerService : Service() {
     }
 
     companion object {
+        /** No "Done" line yet, but the port has been bound this long: treat as ready. */
+        private const val READY_PORT_FALLBACK_MS = 120_000L
         private const val NOTIFICATION_ID = 1001
         const val ACTION_START_SERVER = "com.pockethost.app.START_SERVER"
         const val ACTION_STOP_SERVER = "com.pockethost.app.STOP_SERVER"
