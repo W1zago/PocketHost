@@ -88,7 +88,11 @@ class ConsoleActivity : AppCompatActivity() {
     private var inputProgrammatic = false
 
     companion object {
-        private const val INITIAL_TAIL_SIZE = 256 * 1024L
+        // Opening the console used to format ~3000 lines (256 KB) on the main
+        // thread: the screen stayed empty for ~4 s. Read a smaller tail and draw
+        // only its last lines; new output still fills the buffer up to MAX_BUFFER_LINES.
+        private const val INITIAL_TAIL_SIZE = 64 * 1024L
+        private const val INITIAL_LINES = 300
         private const val READ_CHUNK = 1024 * 1024L
         private const val POLL_MIN_MS = 200L
         private const val POLL_MAX_MS = 1000L
@@ -897,6 +901,7 @@ class ConsoleActivity : AppCompatActivity() {
             val decoder = LogTailDecoder()
             // Started mid-file: the first bytes are the end of some line - skip them.
             var skipToLineStart = offset > 0
+            var firstRead = true
             // Poll fast while output flows, slow down to 1 s when quiet (battery).
             var idleMs = POLL_MIN_MS
             while (true) {
@@ -940,9 +945,11 @@ class ConsoleActivity : AppCompatActivity() {
                                 val nl = LogTailDecoder.firstLineStart(buffer, total)
                                 if (nl >= 0) { start = nl; skipToLineStart = false } else start = total
                             }
-                            val lines = if (start < total) {
+                            var lines = if (start < total) {
                                 decoder.feed(buffer.copyOfRange(start, total))
                             } else emptyList()
+                            if (firstRead && lines.size > INITIAL_LINES) lines = lines.takeLast(INITIAL_LINES)
+                            firstRead = false
                             if (lines.isNotEmpty()) {
                                 val text = lines.joinToString("\n")
                                 withContext(Dispatchers.Main) { appendOutput(text) }

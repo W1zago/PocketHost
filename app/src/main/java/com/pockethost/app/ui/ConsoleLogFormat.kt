@@ -21,6 +21,7 @@ object ConsoleLogFormat {
     /** Fixed 5-char column + 1 trailing space, so every line starts the same way. */
     const val TIME_COLUMN_WIDTH = 6
 
+    private val LEVEL_CLOSE = Regex("""^([A-Za-z]+)\]:""")
     private val LEADING_TIME =
         Regex("""^\s*(?:\[?\d{4}-\d{2}-\d{2}[T ])?\[?(\d{2}):(\d{2})(?::(\d{2})(?:[,.]\d{1,3})?)?\]?[\s\-.:\]|,]*""")
     private val ERROR_PATTERN =
@@ -43,7 +44,10 @@ object ConsoleLogFormat {
         val mm = m.groupValues[2].toIntOrNull() ?: return "" to raw
         if (hh > 23 || mm > 59) return "" to raw
         val time = "%02d:%02d".format(hh, mm)
-        val rest = raw.substring(m.value.length)
+        var rest = raw.substring(m.value.length)
+        // Paper/Spigot "[12:00:00 INFO]: msg": the time regex eats "[12:00:00 ",
+        // which left a dangling "INFO]:" - show it as "INFO: msg".
+        LEVEL_CLOSE.find(rest)?.let { rest = it.groupValues[1] + ":" + rest.substring(it.value.length) }
         return time to rest
     }
 
