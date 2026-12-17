@@ -31,7 +31,37 @@ object ConsoleLogFormat {
         Regex("""\[(INFO|WARN|WARNING|ERROR|ERR|DEBUG|TRACE)[^\]]*]|\b(INFO|WARN|WARNING|ERROR|ERR)\b""",
             RegexOption.IGNORE_CASE)
 
-    fun levelOf(line: String): String = when {
+    // The level the logger wrote: "[12:00:00 WARN]:", "[Server thread/ERROR]:",
+    // or PocketHost's own "[12:00:00] ERROR: ...".
+    private val EXPLICIT_LEVEL =
+        Regex("""^\s*\[(?:[^\]]*[ /])?(INFO|WARN|WARNING|ERROR|SEVERE|FATAL|DEBUG|TRACE)\]:?|^\s*\[[^\]]*\]\s*(INFO|WARN|ERROR):""")
+
+    /**
+     * Messages that servers log as ERROR on every phone start but that do not
+     * stop anything: OSHI cannot load JNA on Android, so bStats/spark lose
+     * some hardware info. Not worth an error banner.
+     */
+    private val KNOWN_NOISE = Regex("""^\[oshi\.""")
+
+    fun isKnownNoise(message: String): Boolean = KNOWN_NOISE.containsMatchIn(message.trim())
+
+    /**
+     * Level for coloring. The level the logger wrote wins ("WARN ... error
+     * occurred" stays a warning); words like "failed" only decide for lines
+     * without one (stack traces, plain output).
+     */
+    fun levelOf(line: String): String {
+        EXPLICIT_LEVEL.find(line)?.let { m ->
+            return when (m.groupValues[1].ifEmpty { m.groupValues[2] }) {
+                "ERROR", "SEVERE", "FATAL" -> "ERROR"
+                "WARN", "WARNING" -> "WARN"
+                else -> "INFO"
+            }
+        }
+        return guessLevel(line)
+    }
+
+    private fun guessLevel(line: String): String = when {
         ERROR_PATTERN.containsMatchIn(line) -> "ERROR"
         WARN_PATTERN.containsMatchIn(line) -> "WARN"
         else -> "INFO"

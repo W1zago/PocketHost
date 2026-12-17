@@ -343,6 +343,7 @@ class ServerDetailActivity : AppCompatActivity() {
             val msg = appErrorRe.find(line)?.groupValues?.get(1)
                 ?: mcErrorRe.find(line)?.groupValues?.get(1)
                 ?: continue
+            if (ConsoleLogFormat.isKnownNoise(msg)) continue
             lastErrorLine = msg.trim()
         }
         return before != lastErrorLine
