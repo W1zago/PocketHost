@@ -106,32 +106,9 @@ class ServerDetailActivity : AppCompatActivity() {
         binding.btnConsole.setOnClickListener { openConsole() }
         binding.btnFiles.setOnClickListener { openFileManager() }
         binding.tvErrorMessage.setOnClickListener { openConsole() }
-        binding.btnDelete.setOnClickListener { deleteServer() }
         binding.btnCopyAddress.setOnClickListener { copyBindAddress() }
         binding.btnCopyGateway.setOnClickListener { copyBindAddress() }
         binding.btnInstallUbuntu.setOnClickListener { installUbuntu() }
-        // Section tabs: real navigation (open screen).
-        binding.tabConsole.setOnClickListener { openConsole() }
-        binding.tabFiles.setOnClickListener { openFileManager() }
-    }
-
-    /** Active tab pill (design: primary-container) vs idle tabs. */
-    private fun setActiveTab(active: View) {
-        try {
-            val tabs = listOf(
-                binding.tabConsole, binding.tabFiles
-            )
-            val onBg = ContextCompat.getColor(this, R.color.primary_container)
-            val onFg = ContextCompat.getColor(this, R.color.on_primary_container)
-            val offBg = ContextCompat.getColor(this, R.color.surface_high)
-            val offFg = ContextCompat.getColor(this, R.color.on_surface_variant)
-            for (tab in tabs) {
-                val on = tab == active
-                tab.backgroundTintList = android.content.res.ColorStateList.valueOf(if (on) onBg else offBg)
-                tab.setTextColor(if (on) onFg else offFg)
-                tab.iconTint = android.content.res.ColorStateList.valueOf(if (on) onFg else offFg)
-            }
-        } catch (_: Exception) {}
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -871,8 +848,7 @@ class ServerDetailActivity : AppCompatActivity() {
             // Uptime tile: real, from lastStarted while running.
             val server = currentServer
             val uptime = server?.let { UptimeFormat.text(this, it) } ?: "\u2014"
-            binding.tileUptime.text = uptime
-            // The hero line is bound on data changes only; keep it ticking too.
+            // The hero uptime is bound on data changes only; keep it ticking.
             binding.serverUptime.text = uptime
             // Memory of the Minecraft process (:jvm) against the phone's RAM.
             // Was Runtime of the app itself - the server's JVM has its own heap.

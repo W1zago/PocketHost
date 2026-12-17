@@ -295,65 +295,150 @@
 
                 </LinearLayout>
 
-                <!-- Section tabs: stretched full width, no side gaps -->
+                <!-- Actions right under the hero: the main thing on this screen -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:layout_marginTop="12dp">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/tabConsole"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:minHeight="48dp"
-                            android:text="@string/console"
-                            android:textSize="11sp"
-                            android:textAllCaps="false"
-                            android:maxLines="1"
-                            android:singleLine="true"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
-                            android:fontFamily="@font/jetbrains_mono_family"
-                            app:icon="@drawable/ic_terminal"
-                            app:iconSize="14dp"
-                            app:iconPadding="4dp"
-                            app:iconGravity="textStart"
-                            app:iconTint="@color/on_surface_variant"
-                            style="@style/PocketHost.Button.Tonal" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStart"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/start"
+                        android:textSize="11sp"
+                        android:fontFamily="@font/jetbrains_mono_family"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        app:icon="@drawable/ic_play_arrow"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/on_primary"
+                        style="@style/PocketHost.Button.Start" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/tabFiles"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:minHeight="48dp"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/files"
-                            android:textSize="11sp"
-                            android:textAllCaps="false"
-                            android:maxLines="1"
-                            android:singleLine="true"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
-                            android:fontFamily="@font/jetbrains_mono_family"
-                            app:icon="@drawable/ic_folder_open"
-                            app:iconSize="14dp"
-                            app:iconPadding="4dp"
-                            app:iconGravity="textStart"
-                            app:iconTint="@color/on_surface_variant"
-                            style="@style/PocketHost.Button.Tonal" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStop"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/stop"
+                        android:textSize="11sp"
+                        android:fontFamily="@font/jetbrains_mono_family"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        app:icon="@drawable/ic_stop"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/error"
+                        style="@style/PocketHost.Button.Destructive" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRestart"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/restart"
+                        android:textSize="11sp"
+                        android:fontFamily="@font/jetbrains_mono_family"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        app:icon="@drawable/ic_restart"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/primary"
+                        style="@style/PocketHost.Button.Tonal" />
 
                 </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnConsole"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp"
+                        android:text="@string/console"
+                        android:textSize="11sp"
+                        android:fontFamily="@font/jetbrains_mono_family"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        app:icon="@drawable/ic_terminal"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/secondary"
+                        style="@style/PocketHost.Button.Tonal" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFiles"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/files"
+                        android:textSize="11sp"
+                        android:fontFamily="@font/jetbrains_mono_family"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        app:icon="@drawable/ic_folder"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/tertiary"
+                        style="@style/PocketHost.Button.Tonal" />
+
+                </LinearLayout>
+
 
                 <!-- Live telemetry bento (device-real values, 2s poll) -->
                 <LinearLayout
@@ -428,55 +513,6 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:background="@drawable/bg_studio_tile"
-                            android:minHeight="108dp"
-                            android:padding="12dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center_vertical">
-
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/ui_uptime"
-                                    android:textSize="10sp"
-                                    android:textStyle="bold"
-                                    android:textColor="@color/studio_variant"
-                                    android:fontFamily="@font/jetbrains_mono_family" />
-
-                                <ImageView
-                                    android:layout_width="15dp"
-                                    android:layout_height="15dp"
-                                    android:src="@drawable/ic_schedule"
-                                    app:tint="@color/tertiary"
-                                    android:importantForAccessibility="no" />
-
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tileUptime"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="—"
-                                android:textSize="16sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/on_surface"
-                                android:fontFamily="@font/jetbrains_mono_family"
-                                android:fontFeatureSettings="tnum" />
-
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
                             android:orientation="vertical"
                             android:background="@drawable/bg_studio_tile"
                             android:minHeight="108dp"
@@ -896,198 +932,6 @@
 
                 </LinearLayout>
 
-                <!-- Actions (own rows below the cards; never straddling borders) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="16dp">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnStart"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/start"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:textAllCaps="false"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        app:icon="@drawable/ic_play_arrow"
-                        app:iconSize="18dp"
-                        app:iconPadding="4dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/on_primary"
-                        style="@style/PocketHost.Button.Start" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnStop"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/stop"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:textAllCaps="false"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        app:icon="@drawable/ic_stop"
-                        app:iconSize="18dp"
-                        app:iconPadding="4dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/error"
-                        style="@style/PocketHost.Button.Destructive" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRestart"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/restart"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:textAllCaps="false"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        app:icon="@drawable/ic_restart"
-                        app:iconSize="18dp"
-                        app:iconPadding="4dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/primary"
-                        style="@style/PocketHost.Button.Tonal" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="8dp">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnConsole"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:minHeight="48dp"
-                        android:text="@string/console"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:textAllCaps="false"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        app:icon="@drawable/ic_terminal"
-                        app:iconSize="18dp"
-                        app:iconPadding="4dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/secondary"
-                        style="@style/PocketHost.Button.Tonal" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnFiles"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:minHeight="48dp"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/files"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:textAllCaps="false"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        app:icon="@drawable/ic_folder"
-                        app:iconSize="18dp"
-                        app:iconPadding="4dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/tertiary"
-                        style="@style/PocketHost.Button.Tonal" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/btnDelete"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_delete_row"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
-
-                    <ImageView
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:src="@drawable/ic_delete"
-                        app:tint="@color/error"
-                        android:importantForAccessibility="no" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/ui_delete_server"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/error" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ui_requires_confirmation"
-                        android:textSize="10sp"
-                        android:textColor="@color/error"
-                        android:fontFamily="@font/jetbrains_mono_family"
-                        android:background="@drawable/bg_delete_chip"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
-
-                </LinearLayout>
 
             </LinearLayout>
 
